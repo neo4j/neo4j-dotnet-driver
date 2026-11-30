@@ -29,29 +29,21 @@ internal partial class QueryApiSessionComposition : ISessionScope, ITransactionS
     {
         DI.Setup(nameof(QueryApiSessionComposition))
             .Hint(Hint.Resolve, "Off")
+            .DependsOn(SharedBindings.Name)
+            .DependsOn(SharedSessionBindings.Name)
             .DependsOn(QueryApiCommonBindings.Name)
             .Arg<SessionConfig>("sessionConfig")
             .Arg<ILoggingContextTracker>("sessionTracker")
             .Arg<IQueryApiSharedDriverServices>("driver")
 
-            .Bind<DriverContext>().To((SessionConfig c) => c.DriverContext)
-            .Bind<IAuthTokenManager>().To((DriverContext c) => c.AuthTokenManager)
-            .Bind<ISessionContext>().As(Singleton).To<SessionContext>()
             .Bind<IQueryApiDatabase>().To<QueryApiDatabase>()
-            .Bind<IBookmarkTracker>().As(Singleton).To<BookmarkTracker>()
-
-            .Bind<TransactionConfigBuilder>()
-            .To((DriverContext c) => new TransactionConfigBuilder(c.Neo4JLogger, new TransactionConfig()))
 
             .Bind<IAutoCommitRunner>().To<AutoCommitRunner>()
-            .Bind<ITransactionFactory>().To<TransactionFactory>()
             .Bind<ITransactionScope>().To((QueryApiSessionComposition c) => new QueryApiSessionComposition(c))
 
-            .Bind<IInternalAsyncSession>().To<ScopedSession>()
             .Root<IInternalAsyncSession>("Session", kind: RootKinds.Public | RootKinds.Method)
 
             .Bind<IQueryApiTransactionContextTracker>().As(Scoped).To<QueryApiTransactionContextTracker>()
-            .Bind<ITransactionLifecycle>().As(Scoped).To<TransactionLifecycle>()
             .Bind<IHttpRequestEnricher>(nameof(QueryApiClusterAffinityEnricher))
             .To<QueryApiClusterAffinityEnricher>()
 
@@ -61,7 +53,6 @@ internal partial class QueryApiSessionComposition : ISessionScope, ITransactionS
             .Bind<ITransactionRollbacker>().To<TransactionRollbacker>()
             .Bind<ITransactionRunner>().To<TransactionRunner>()
 
-            .Bind<IScopedTransaction>().To<ScopedTransaction>()
             .Root<IScopedTransaction>("Transaction", kind: RootKinds.Public | RootKinds.Method);
     }
 }

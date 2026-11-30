@@ -53,14 +53,12 @@ internal partial class QueryApiDriverComposition : IProtocolAdapter, IQueryApiSh
     {
         DI.Setup(nameof(QueryApiDriverComposition))
             .Hint(Hint.Resolve, "Off")
+            .DependsOn(SharedBindings.Name)
+            .DependsOn(SharedDriverBindings.Name)
             .DependsOn(QueryApiCommonBindings.Name)
             .Arg<DriverContext>("driverContext")
 
             .Bind<IQueryApiSharedDriverServices>().To((QueryApiDriverComposition c) => c)
-
-            .Bind<ILoggerFactory>().As(Singleton).To((DriverContext c) => new LoggerFactory(c.Neo4JLogger))
-
-            .Bind<ILoggingContextTracker>().As(Singleton).To<LoggingContextTracker>()
 
             .Bind<IServerInfo>().Bind<IServerAgentWriter>().As(Singleton).To<QueryApiServerInfo>()
 
@@ -74,8 +72,6 @@ internal partial class QueryApiDriverComposition : IProtocolAdapter, IQueryApiSh
                     ctx.Inject<IQueryApiSharedDriverServices>(out var driver);
                     return (config, tracker) => new QueryApiSessionComposition(config, tracker, driver);
                 })
-            .Bind<ISessionFactory>().To<SessionFactory>()
-            .Bind<ISessionIdGenerator>().To<SessionIdGenerator>()
 
             .Bind<IQueryApiProtocolAdapter>().As(Singleton).To<QueryApiProtocolAdapter>()
             .Root<IQueryApiProtocolAdapter>("ProtocolAdapter", kind: RootKinds.Private | RootKinds.Method)

@@ -16,8 +16,6 @@
 #nullable enable
 
 using System.Diagnostics.CodeAnalysis;
-using Neo4j.Driver.Internal.ExceptionHandling;
-using Neo4j.Driver.Internal.GqlCompliance;
 using Pure.DI;
 
 namespace Neo4j.Driver.Internal.QueryApi;
@@ -30,26 +28,9 @@ internal static class QueryApiCommonBindings
     private static void Setup()
     {
         DI.Setup(Name, CompositionKind.Internal)
-            .Bind<IDriverUri>().To((DriverContext c) => c)
-
-            .Bind<ILogger>()
-            .To(
-                ctx =>
-                {
-                    ctx.Inject<ILoggerFactory>(out var loggerFactory);
-                    ctx.Inject<ILoggingContextTracker>(out var tracker);
-                    return loggerFactory.GetLoggerForType(ctx.ConsumerType, tracker);
-                })
-
-            .Bind<IAsyncRetryLogic>()
-                .To((DriverContext context, ILogger logger) => new AsyncRetryLogic(context, logger))
-                
             .Bind<IHttpRequestEnricher>(nameof(QueryApiAuthEnricher)).To<QueryApiAuthEnricher>()
             .Bind<IQueryApiClient>().To<QueryApiClient>()
-            .Bind<ISecurityExceptionNotifier>().To<SecurityExceptionNotifier>()
             .Bind<IQueryApiFailureReader>().To<QueryApiFailureReader>()
-            .Bind<INeo4jExceptionFactory>().To<Neo4jExceptionFactory>()
-            .Bind<IGqlErrorDefaults>().To<GqlErrorDefaults>()
             .Bind<IQueryApiRequestBuilder>().To<QueryApiRequestBuilder>()
             .Bind<IQueryApiRequestHeaderWriter>().To<QueryApiRequestHeaderWriter>()
             .Bind<IQueryApiUrlBuilder>().To<QueryApiUrlBuilder>()
