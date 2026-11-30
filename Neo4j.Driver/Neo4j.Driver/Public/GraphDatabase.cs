@@ -16,6 +16,7 @@
 using System;
 using Neo4j.Driver.Internal;
 using Neo4j.Driver.Internal.QueryApi;
+using Neo4j.Driver.Internal.Routing;
 using Neo4j.Driver.Internal.Util;
 
 namespace Neo4j.Driver;
@@ -275,7 +276,12 @@ public static class GraphDatabase
     {
         Neo4jUri.EnsureNoRoutingContextOnBolt(driverContext.InitialUri);
         var parsedUri = Neo4jUri.ParseBoltUri(driverContext.InitialUri, Neo4jUri.DefaultBoltPort);
-        var adapter = new BoltProtocolAdapter(parsedUri, driverContext);
+        var connectionFactory = new PooledConnectionFactory(driverContext);
+        IConnectionProvider connectionProvider = Neo4jUri.IsRoutingUri(parsedUri)
+            ? new LoadBalancer(parsedUri, connectionFactory, driverContext)
+            : new ConnectionPool(parsedUri, connectionFactory, driverContext);
+
+        var adapter = new BoltProtocolAdapter(connectionProvider, driverContext);
         var composition = new DriverComposition(driverContext);
         return new Internal.Driver(parsedUri, adapter, driverContext, composition);
     }

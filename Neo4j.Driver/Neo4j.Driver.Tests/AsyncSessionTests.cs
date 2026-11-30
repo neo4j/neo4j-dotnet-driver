@@ -436,7 +436,7 @@ public class AsyncSessionTests
         {
             var context = TestDriverContext.MockContext;
             var server = new BoltProtocolAdapter(
-                new Uri("neo4j://myTest.org"),
+                new TestConnectionProvider(Mock.Of<IConnection>()),
                 context);
 
             var driver = new Driver.Internal.Driver(
