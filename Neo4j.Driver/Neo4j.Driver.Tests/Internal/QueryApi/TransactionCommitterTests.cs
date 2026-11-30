@@ -48,7 +48,7 @@ public class TransactionCommitterTests
     private void SetupChain(TransactionCommitter.ResponseBody? body = null)
     {
         body ??= new TransactionCommitter.ResponseBody();
-        var request = new HttpRequestMessage();
+        var request = new QueryApiRequest(new HttpRequestMessage(), AuthTokens.None);
 
         _autoMocker.GetMock<IQueryApiRequestBuilder>()
             .Setup(x => x.PostAsync(
@@ -105,7 +105,7 @@ public class TransactionCommitterTests
     [Fact]
     public async Task CommitAsync_Throws_WhenExecuteAsyncThrows()
     {
-        var request = new HttpRequestMessage();
+        var request = new QueryApiRequest(new HttpRequestMessage(), AuthTokens.None);
 
         _autoMocker.GetMock<IQueryApiRequestBuilder>()
             .Setup(x => x.PostAsync(

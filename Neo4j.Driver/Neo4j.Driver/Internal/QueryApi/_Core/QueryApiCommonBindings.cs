@@ -28,7 +28,8 @@ internal static class QueryApiCommonBindings
     private static void Setup()
     {
         DI.Setup(Name, CompositionKind.Internal)
-            .Bind<IHttpRequestEnricher>(nameof(QueryApiAuthEnricher)).To<QueryApiAuthEnricher>()
+            .Bind<IQueryApiAuthTokenSource>().To<QueryApiAuthTokenSource>()
+            .Bind<IQueryApiAuthHeaderWriter>().To<QueryApiAuthHeaderWriter>()
             .Bind<IQueryApiClient>().To<QueryApiClient>()
             .Bind<IQueryApiFailureReader>().To<QueryApiFailureReader>()
             .Bind<IQueryApiRequestBuilder>().To<QueryApiRequestBuilder>()

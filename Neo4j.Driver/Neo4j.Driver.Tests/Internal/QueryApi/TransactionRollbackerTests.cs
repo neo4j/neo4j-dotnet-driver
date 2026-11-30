@@ -47,7 +47,7 @@ public class TransactionRollbackerTests
     [Fact]
     public async Task Throws_WhenTheServerRejectsTheRollback()
     {
-        var request = new HttpRequestMessage();
+        var request = new QueryApiRequest(new HttpRequestMessage(), AuthTokens.None);
         _autoMocker.GetMock<IQueryApiRequestBuilder>()
             .Setup(x => x.DeleteAsync($"query/v2/tx/{TxId}", It.IsAny<CancellationToken>()))
             .ReturnsAsync(request);

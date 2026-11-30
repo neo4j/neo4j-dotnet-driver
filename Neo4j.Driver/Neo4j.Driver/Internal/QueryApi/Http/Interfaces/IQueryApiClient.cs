@@ -15,7 +15,6 @@
 
 #nullable enable
 
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -24,13 +23,13 @@ namespace Neo4j.Driver.Internal.QueryApi;
 internal interface IQueryApiClient
 {
     Task<QueryApiResult<TBody>> ExecuteAsync<TBody>(
-        HttpRequestMessage request,
+        QueryApiRequest request,
         CancellationToken cancellationToken = default)
         where TBody : QueryApiResponse;
 
-    Task ExecuteAsync(HttpRequestMessage request, CancellationToken cancellationToken = default);
+    Task ExecuteAsync(QueryApiRequest request, CancellationToken cancellationToken = default);
 
     Task<QueryApiQueryResult> ExecuteQueryAsync(
-        HttpRequestMessage request,
+        QueryApiRequest request,
         CancellationToken cancellationToken = default);
 }

@@ -99,7 +99,22 @@ public class QueryApiRequestBuilderTests
         var subject = _autoMocker.CreateInstance<QueryApiRequestBuilder>();
         var request = await subject.PostAsync("query/v2", new TestBody(), TestContext.Current.CancellationToken);
 
-        request.RequestUri.Should().Be(new Uri("https://host/db/mydb/query/v2"));
+        request.Message.RequestUri.Should().Be(new Uri("https://host/db/mydb/query/v2"));
+    }
+
+    [Fact]
+    public async Task PostAsync_WritesTheSourcesToken_AndCarriesItOnTheRequest()
+    {
+        var token = AuthTokens.Bearer("from-the-source");
+        _autoMocker.GetMock<IQueryApiAuthTokenSource>()
+            .Setup(x => x.GetAuthTokenAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(token);
+
+        var subject = _autoMocker.CreateInstance<QueryApiRequestBuilder>();
+        var request = await subject.PostAsync("query/v2", new TestBody(), TestContext.Current.CancellationToken);
+
+        request.AuthToken.Should().BeSameAs(token);
+        _autoMocker.GetMock<IQueryApiAuthHeaderWriter>().Verify(x => x.Apply(request.Message, token), Times.Once);
     }
 
     [Fact]
@@ -126,7 +141,7 @@ public class QueryApiRequestBuilderTests
         var subject = _autoMocker.CreateInstance<QueryApiRequestBuilder>();
         var request = await subject.PostAsync("query/v2", new TestBody(), TestContext.Current.CancellationToken);
 
-        var body = await request.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var body = await request.Message.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken);
         body.Should().Be("{\"statement\":\"RETURN 1\"}");
     }
 
@@ -136,8 +151,8 @@ public class QueryApiRequestBuilderTests
         var subject = _autoMocker.CreateInstance<QueryApiRequestBuilder>();
         var request = await subject.DeleteAsync("query/v2/tx/tx-1", TestContext.Current.CancellationToken);
 
-        request.Method.Should().Be(HttpMethod.Delete);
-        request.Content.Should().BeNull();
+        request.Message.Method.Should().Be(HttpMethod.Delete);
+        request.Message.Content.Should().BeNull();
     }
 
     [Fact]
@@ -151,7 +166,7 @@ public class QueryApiRequestBuilderTests
             null,
             TestContext.Current.CancellationToken);
 
-        request.Content.Should().NotBeNull();
+        request.Message.Content.Should().NotBeNull();
         headerWriter.Verify(
             x => x.ApplyMediaType(It.IsAny<HttpRequestMessage>(), QueryApiMediaVersion.V1_0),
             Times.Once);

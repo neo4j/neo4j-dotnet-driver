@@ -30,7 +30,7 @@ namespace Neo4j.Driver.Tests.Internal.QueryApi;
 
 /// <summary>
 /// A transaction is one unit of work, so it asks the token manager once, when it begins, and every later request in
-/// it sends that token. These tests wire the real enricher, beginner and context tracker together.
+/// it sends that token. These tests wire the real token source, beginner and context tracker together.
 /// </summary>
 public class TransactionAuthTokenTests
 {
@@ -49,7 +49,7 @@ public class TransactionAuthTokenTests
 
         _autoMocker.GetMock<IQueryApiClient>()
             .Setup(x => x.ExecuteAsync<TransactionBeginner.ResponseBody>(
-                It.IsAny<HttpRequestMessage>(),
+                It.IsAny<QueryApiRequest>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new QueryApiResult<TransactionBeginner.ResponseBody>(
                 new TransactionBeginner.ResponseBody
@@ -59,42 +59,36 @@ public class TransactionAuthTokenTests
                 new HttpResponseMessage().Headers));
     }
 
-    private async Task<QueryApiAuthEnricher> EnricherAfterBeginningATransactionAsync()
+    private async Task<QueryApiAuthTokenSource> TokenSourceAfterBeginningATransactionAsync()
     {
-        var enricher = _autoMocker.CreateInstance<QueryApiAuthEnricher>();
+        var tokenSource = _autoMocker.CreateInstance<QueryApiAuthTokenSource>();
 
         _autoMocker.GetMock<IQueryApiRequestBuilder>()
             .Setup(x => x.PostAsync(It.IsAny<string>(), It.IsAny<IQueryApiRequestBody>(), It.IsAny<CancellationToken>()))
             .Returns(
-                async () =>
-                {
-                    var request = new HttpRequestMessage();
-                    await enricher.Enrich(request);
-                    return request;
-                });
+                async () => new QueryApiRequest(new HttpRequestMessage(), await tokenSource.GetAuthTokenAsync()));
 
         var beginner = _autoMocker.CreateInstance<TransactionBeginner>();
         await beginner.BeginAsync(new TransactionOptions(AccessMode.Write, TransactionConfig.Default));
-        return enricher;
+        return tokenSource;
     }
 
     [Fact]
-    public async Task ALaterRequest_SendsTheTokenTheBeginRequestUsed_ThoughTheManagerHasIssuedAnother()
+    public async Task ALaterRequest_GetsTheTokenTheBeginRequestUsed_ThoughTheManagerHasIssuedAnother()
     {
-        var enricher = await EnricherAfterBeginningATransactionAsync();
-        var laterRequest = new HttpRequestMessage();
+        var tokenSource = await TokenSourceAfterBeginningATransactionAsync();
 
-        await enricher.Enrich(laterRequest);
+        var laterToken = await tokenSource.GetAuthTokenAsync();
 
-        laterRequest.Headers.Authorization!.Parameter.Should().Be("first-token");
+        laterToken.Should().Be(AuthTokens.Bearer("first-token"));
     }
 
     [Fact]
     public async Task TheManagerIsAskedOnce_ForABeginAndALaterRequest()
     {
-        var enricher = await EnricherAfterBeginningATransactionAsync();
+        var tokenSource = await TokenSourceAfterBeginningATransactionAsync();
 
-        await enricher.Enrich(new HttpRequestMessage());
+        await tokenSource.GetAuthTokenAsync();
 
         _autoMocker.GetMock<ISessionContext>()
             .Verify(c => c.GetAuthTokenAsync(It.IsAny<CancellationToken>()), Times.Once);

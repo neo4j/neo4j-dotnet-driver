@@ -16,7 +16,6 @@
 #nullable enable
 
 using System.Collections.Generic;
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -87,7 +86,7 @@ internal class TransactionRunner : ITransactionRunner
         return _cursorBuilder.Build(body, pendingError, query);
     }
 
-    private async Task<HttpRequestMessage> BuildRequestAsync(Query query, CancellationToken cancellationToken)
+    private async Task<QueryApiRequest> BuildRequestAsync(Query query, CancellationToken cancellationToken)
     {
         var body = new RequestBody
         {

@@ -52,7 +52,7 @@ public class TransactionRunnerTests
     private void SetupChain(QueryApiResultBody? body = null, Neo4jException? failure = null)
     {
         body ??= new QueryApiResultBody();
-        var request = new HttpRequestMessage();
+        var request = new QueryApiRequest(new HttpRequestMessage(), AuthTokens.None);
 
         _autoMocker.GetMock<IQueryApiRequestBuilder>()
             .Setup(x => x.PostAsync($"query/v2/tx/{TxId}", It.IsAny<IQueryApiRequestBody>(), It.IsAny<CancellationToken>()))
@@ -70,7 +70,7 @@ public class TransactionRunnerTests
 
     private void SetupRun(string statement, Task<QueryApiQueryResult> response, List<string> sent)
     {
-        var request = new HttpRequestMessage();
+        var request = new QueryApiRequest(new HttpRequestMessage(), AuthTokens.None);
 
         _autoMocker.GetMock<IQueryApiRequestBuilder>()
             .Setup(x => x.PostAsync(
@@ -176,7 +176,7 @@ public class TransactionRunnerTests
     [Fact]
     public async Task RunAsync_Throws_WhenExecuteAsyncThrows()
     {
-        var request = new HttpRequestMessage();
+        var request = new QueryApiRequest(new HttpRequestMessage(), AuthTokens.None);
 
         _autoMocker.GetMock<IQueryApiRequestBuilder>()
             .Setup(x => x.PostAsync($"query/v2/tx/{TxId}", It.IsAny<IQueryApiRequestBody>(), It.IsAny<CancellationToken>()))
@@ -239,7 +239,7 @@ public class TransactionRunnerTests
     [Fact]
     public async Task RunAsync_RequestBody_AsksForCounters()
     {
-        var request = new HttpRequestMessage();
+        var request = new QueryApiRequest(new HttpRequestMessage(), AuthTokens.None);
         object? capturedBody = null;
 
         _autoMocker.GetMock<IQueryApiRequestBuilder>()

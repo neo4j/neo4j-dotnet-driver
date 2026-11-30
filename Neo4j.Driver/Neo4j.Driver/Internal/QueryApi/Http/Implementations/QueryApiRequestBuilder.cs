@@ -24,6 +24,8 @@ namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class QueryApiRequestBuilder : IQueryApiRequestBuilder
 {
+    private readonly IQueryApiAuthHeaderWriter _authHeaderWriter;
+    private readonly IQueryApiAuthTokenSource _authTokenSource;
     private readonly IEnumerable<IHttpRequestEnricher> _requestEnrichers;
     private readonly IQueryApiJsonSerializer _jsonSerializer;
     private readonly IQueryApiRequestHeaderWriter _headerWriter;
@@ -33,18 +35,22 @@ internal class QueryApiRequestBuilder : IQueryApiRequestBuilder
     public QueryApiRequestBuilder(
         IQueryApiUrlBuilder urlBuilder,
         IQueryApiDatabase database,
+        IQueryApiAuthTokenSource authTokenSource,
+        IQueryApiAuthHeaderWriter authHeaderWriter,
         IEnumerable<IHttpRequestEnricher> requestEnrichers,
         IQueryApiJsonSerializer jsonSerializer,
         IQueryApiRequestHeaderWriter headerWriter)
     {
         _urlBuilder = urlBuilder;
         _database = database;
+        _authTokenSource = authTokenSource;
+        _authHeaderWriter = authHeaderWriter;
         _requestEnrichers = requestEnrichers;
         _jsonSerializer = jsonSerializer;
         _headerWriter = headerWriter;
     }
 
-    public Task<HttpRequestMessage> PostAsync(
+    public Task<QueryApiRequest> PostAsync(
         string path,
         IQueryApiRequestBody? body,
         CancellationToken cancellationToken = default)
@@ -52,18 +58,20 @@ internal class QueryApiRequestBuilder : IQueryApiRequestBuilder
         return BuildAsync(HttpMethod.Post, path, body, cancellationToken);
     }
 
-    public Task<HttpRequestMessage> DeleteAsync(string path, CancellationToken cancellationToken = default)
+    public Task<QueryApiRequest> DeleteAsync(string path, CancellationToken cancellationToken = default)
     {
         return BuildAsync(HttpMethod.Delete, path, null, cancellationToken);
     }
 
-    private async Task<HttpRequestMessage> BuildAsync(
+    private async Task<QueryApiRequest> BuildAsync(
         HttpMethod method,
         string path,
         IQueryApiRequestBody? body,
         CancellationToken cancellationToken)
     {
         var request = new HttpRequestMessage(method, _urlBuilder.Build($"db/{_database.GetName()}/{path}"));
+        var authToken = await _authTokenSource.GetAuthTokenAsync(cancellationToken).ConfigureAwait(false);
+        _authHeaderWriter.Apply(request, authToken);
         foreach (var enricher in _requestEnrichers)
         {
             await enricher.Enrich(request, cancellationToken).ConfigureAwait(false);
@@ -85,6 +93,6 @@ internal class QueryApiRequestBuilder : IQueryApiRequestBuilder
         }
 
         _headerWriter.ApplyMediaType(request, version);
-        return request;
+        return new QueryApiRequest(request, authToken);
     }
 }

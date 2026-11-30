@@ -15,7 +15,6 @@
 
 #nullable enable
 
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -27,10 +26,10 @@ namespace Neo4j.Driver.Internal.QueryApi;
 /// </summary>
 internal interface IQueryApiRequestBuilder
 {
-    Task<HttpRequestMessage> PostAsync(
+    Task<QueryApiRequest> PostAsync(
         string path,
         IQueryApiRequestBody? body,
         CancellationToken cancellationToken = default);
 
-    Task<HttpRequestMessage> DeleteAsync(string path, CancellationToken cancellationToken = default);
+    Task<QueryApiRequest> DeleteAsync(string path, CancellationToken cancellationToken = default);
 }

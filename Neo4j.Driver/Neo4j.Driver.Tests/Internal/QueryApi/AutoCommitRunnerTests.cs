@@ -46,7 +46,7 @@ public class AutoCommitRunnerTests
     private void SetupChain(QueryApiResultBody? body = null, Neo4jException? failure = null)
     {
         body ??= new QueryApiResultBody();
-        var request = new HttpRequestMessage();
+        var request = new QueryApiRequest(new HttpRequestMessage(), AuthTokens.None);
 
         _autoMocker.GetMock<IQueryApiRequestBuilder>()
             .Setup(x => x.PostAsync(
@@ -109,7 +109,7 @@ public class AutoCommitRunnerTests
         await _sessionBookmarks.UpdateBookmarksAsync(["existing-bookmark"]);
 
         object? capturedBody = null;
-        var request = new HttpRequestMessage();
+        var request = new QueryApiRequest(new HttpRequestMessage(), AuthTokens.None);
         _autoMocker.GetMock<IQueryApiRequestBuilder>()
             .Setup(x => x.PostAsync(
                 It.IsAny<string>(),
@@ -137,7 +137,7 @@ public class AutoCommitRunnerTests
     [Fact]
     public async Task RunAsync_Throws_WhenExecuteAsyncThrows()
     {
-        var request = new HttpRequestMessage();
+        var request = new QueryApiRequest(new HttpRequestMessage(), AuthTokens.None);
 
         _autoMocker.GetMock<IQueryApiRequestBuilder>()
             .Setup(x => x.PostAsync(
@@ -167,7 +167,7 @@ public class AutoCommitRunnerTests
             .Setup(x => x.AccessMode)
             .Returns(AccessMode.Read);
 
-        var request = new HttpRequestMessage();
+        var request = new QueryApiRequest(new HttpRequestMessage(), AuthTokens.None);
         object? capturedBody = null;
 
         _autoMocker.GetMock<IQueryApiRequestBuilder>()
@@ -198,7 +198,7 @@ public class AutoCommitRunnerTests
     [Fact]
     public async Task RunAsync_RequestBody_AsksForCounters()
     {
-        var request = new HttpRequestMessage();
+        var request = new QueryApiRequest(new HttpRequestMessage(), AuthTokens.None);
         object? capturedBody = null;
 
         _autoMocker.GetMock<IQueryApiRequestBuilder>()
@@ -269,7 +269,7 @@ public class AutoCommitRunnerTests
     private async Task<AutoCommitRunner.RequestBody> RunWithAsync(TransactionConfig config, Query? query = null)
     {
         IQueryApiRequestBody? capturedBody = null;
-        var request = new HttpRequestMessage();
+        var request = new QueryApiRequest(new HttpRequestMessage(), AuthTokens.None);
 
         _autoMocker.GetMock<IQueryApiRequestBuilder>()
             .Setup(x => x.PostAsync(

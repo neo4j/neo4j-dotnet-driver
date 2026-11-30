@@ -61,7 +61,7 @@ public class QueryApiClientTests
         var failure = SetupDiscoveryFailure();
 
         var subject = _autoMocker.CreateInstance<QueryApiClient>();
-        var act = () => subject.ExecuteAsync<TestBody>(new HttpRequestMessage(), TestContext.Current.CancellationToken);
+        var act = () => subject.ExecuteAsync<TestBody>(AnyRequest(), TestContext.Current.CancellationToken);
 
         (await act.Should().ThrowAsync<ServiceUnavailableException>()).Which.Should().BeSameAs(failure);
     }
@@ -72,7 +72,7 @@ public class QueryApiClientTests
         var failure = SetupDiscoveryFailure();
 
         var subject = _autoMocker.CreateInstance<QueryApiClient>();
-        var act = () => subject.ExecuteAsync(new HttpRequestMessage(), TestContext.Current.CancellationToken);
+        var act = () => subject.ExecuteAsync(AnyRequest(), TestContext.Current.CancellationToken);
 
         (await act.Should().ThrowAsync<ServiceUnavailableException>()).Which.Should().BeSameAs(failure);
     }
@@ -83,7 +83,7 @@ public class QueryApiClientTests
         var failure = SetupDiscoveryFailure();
 
         var subject = _autoMocker.CreateInstance<QueryApiClient>();
-        var act = () => subject.ExecuteQueryAsync(new HttpRequestMessage(), TestContext.Current.CancellationToken);
+        var act = () => subject.ExecuteQueryAsync(AnyRequest(), TestContext.Current.CancellationToken);
 
         (await act.Should().ThrowAsync<ServiceUnavailableException>()).Which.Should().BeSameAs(failure);
     }
@@ -103,7 +103,7 @@ public class QueryApiClientTests
 
         var subject = _autoMocker.CreateInstance<QueryApiClient>();
         var result = await subject.ExecuteAsync<TestBody>(
-            new HttpRequestMessage(),
+            AnyRequest(),
             TestContext.Current.CancellationToken);
 
         result.Body.Should().BeSameAs(expected);
@@ -125,7 +125,7 @@ public class QueryApiClientTests
 
         var subject = _autoMocker.CreateInstance<QueryApiClient>();
         var result = await subject.ExecuteAsync<TestBody>(
-            new HttpRequestMessage(),
+            AnyRequest(),
             TestContext.Current.CancellationToken);
 
         result.ResponseHeaders.TryGetValues("neo4j-cluster-affinity", out var vals).Should().BeTrue();
@@ -140,7 +140,7 @@ public class QueryApiClientTests
             .ThrowsAsync(new ServiceUnavailableException("HTTP 503"));
 
         var subject = _autoMocker.CreateInstance<QueryApiClient>();
-        var act = () => subject.ExecuteAsync<TestBody>(new HttpRequestMessage(), TestContext.Current.CancellationToken);
+        var act = () => subject.ExecuteAsync<TestBody>(AnyRequest(), TestContext.Current.CancellationToken);
 
         await act.Should().ThrowAsync<ServiceUnavailableException>();
     }
@@ -165,7 +165,7 @@ public class QueryApiClientTests
             .Returns(failure);
 
         var subject = _autoMocker.CreateInstance<QueryApiClient>();
-        var act = () => subject.ExecuteAsync<TestBody>(new HttpRequestMessage(), TestContext.Current.CancellationToken);
+        var act = () => subject.ExecuteAsync<TestBody>(AnyRequest(), TestContext.Current.CancellationToken);
 
         (await act.Should().ThrowAsync<ClientException>()).Which.Should().BeSameAs(failure);
     }
@@ -189,7 +189,7 @@ public class QueryApiClientTests
             .Returns(failure);
 
         var subject = _autoMocker.CreateInstance<QueryApiClient>();
-        var act = () => subject.ExecuteAsync<TestBody>(new HttpRequestMessage(), TestContext.Current.CancellationToken);
+        var act = () => subject.ExecuteAsync<TestBody>(AnyRequest(), TestContext.Current.CancellationToken);
 
         (await act.Should().ThrowAsync<ServiceUnavailableException>()).Which.Should().BeSameAs(failure);
     }
@@ -208,7 +208,7 @@ public class QueryApiClientTests
             .ThrowsAsync(new JsonException("empty"));
 
         var subject = _autoMocker.CreateInstance<QueryApiClient>();
-        var act = () => subject.ExecuteAsync(new HttpRequestMessage(), TestContext.Current.CancellationToken);
+        var act = () => subject.ExecuteAsync(AnyRequest(), TestContext.Current.CancellationToken);
 
         await act.Should().NotThrowAsync();
     }
@@ -233,7 +233,7 @@ public class QueryApiClientTests
             .Returns(failure);
 
         var subject = _autoMocker.CreateInstance<QueryApiClient>();
-        var act = () => subject.ExecuteAsync(new HttpRequestMessage(), TestContext.Current.CancellationToken);
+        var act = () => subject.ExecuteAsync(AnyRequest(), TestContext.Current.CancellationToken);
 
         (await act.Should().ThrowAsync<ClientException>()).Which.Should().BeSameAs(failure);
     }
@@ -251,7 +251,7 @@ public class QueryApiClientTests
         SetupQueryResponse(response, "with header", body, failure);
 
         var subject = _autoMocker.CreateInstance<QueryApiClient>();
-        var result = await subject.ExecuteQueryAsync(new HttpRequestMessage(), TestContext.Current.CancellationToken);
+        var result = await subject.ExecuteQueryAsync(AnyRequest(), TestContext.Current.CancellationToken);
 
         result.Body.Should().BeSameAs(body);
         result.Failure.Should().BeSameAs(failure);
@@ -269,7 +269,7 @@ public class QueryApiClientTests
         SetupQueryResponse(response, "no header", body, failure);
 
         var subject = _autoMocker.CreateInstance<QueryApiClient>();
-        var result = await subject.ExecuteQueryAsync(new HttpRequestMessage(), TestContext.Current.CancellationToken);
+        var result = await subject.ExecuteQueryAsync(AnyRequest(), TestContext.Current.CancellationToken);
 
         result.Body.Should().BeSameAs(body);
         result.Failure.Should().BeSameAs(failure);
@@ -288,7 +288,7 @@ public class QueryApiClientTests
         SetupQueryResponse(response, "empty data", body, failure);
 
         var subject = _autoMocker.CreateInstance<QueryApiClient>();
-        var result = await subject.ExecuteQueryAsync(new HttpRequestMessage(), TestContext.Current.CancellationToken);
+        var result = await subject.ExecuteQueryAsync(AnyRequest(), TestContext.Current.CancellationToken);
 
         result.Body.Should().BeSameAs(body);
         result.Failure.Should().BeSameAs(failure);
@@ -306,7 +306,7 @@ public class QueryApiClientTests
         SetupQueryResponse(response, "rejected", body, failure);
 
         var subject = _autoMocker.CreateInstance<QueryApiClient>();
-        var act = () => subject.ExecuteQueryAsync(new HttpRequestMessage(), TestContext.Current.CancellationToken);
+        var act = () => subject.ExecuteQueryAsync(AnyRequest(), TestContext.Current.CancellationToken);
 
         (await act.Should().ThrowAsync<AuthenticationException>()).Which.Should().BeSameAs(failure);
     }
@@ -327,7 +327,7 @@ public class QueryApiClientTests
             .Returns(failure);
 
         var subject = _autoMocker.CreateInstance<QueryApiClient>();
-        var act = () => subject.ExecuteQueryAsync(new HttpRequestMessage(), TestContext.Current.CancellationToken);
+        var act = () => subject.ExecuteQueryAsync(AnyRequest(), TestContext.Current.CancellationToken);
 
         (await act.Should().ThrowAsync<ServiceUnavailableException>()).Which.Should().BeSameAs(failure);
     }
@@ -340,7 +340,7 @@ public class QueryApiClientTests
         SetupQueryResponse(response, "ok", body, null);
 
         var subject = _autoMocker.CreateInstance<QueryApiClient>();
-        var result = await subject.ExecuteQueryAsync(new HttpRequestMessage(), TestContext.Current.CancellationToken);
+        var result = await subject.ExecuteQueryAsync(AnyRequest(), TestContext.Current.CancellationToken);
 
         result.Body.Should().BeSameAs(body);
         result.Failure.Should().BeNull();
@@ -365,11 +365,14 @@ public class QueryApiClientTests
             .Returns(failure);
     }
 
-    private static HttpRequestMessage RequestUsing(IAuthToken token)
+    private static QueryApiRequest RequestUsing(IAuthToken token)
     {
-        var request = new HttpRequestMessage();
-        request.Options.Set(QueryApiAuthEnricher.AuthTokenKey, token);
-        return request;
+        return new QueryApiRequest(new HttpRequestMessage(), token);
+    }
+
+    private static QueryApiRequest AnyRequest()
+    {
+        return RequestUsing(AuthTokens.None);
     }
 
     private (Func<IAuthToken?> Token, Func<SecurityException?> Failure) CaptureNotification(bool handled = false)

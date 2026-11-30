@@ -16,7 +16,6 @@
 #nullable enable
 
 using System.Collections.Generic;
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -73,7 +72,7 @@ internal class AutoCommitRunner : IAutoCommitRunner
         return _cursorBuilder.Build(body, pendingError, query);
     }
 
-    private async Task<HttpRequestMessage> BuildRequestAsync(
+    private async Task<QueryApiRequest> BuildRequestAsync(
         Query query,
         TransactionConfig config,
         IReadOnlyList<string> bookmarks,

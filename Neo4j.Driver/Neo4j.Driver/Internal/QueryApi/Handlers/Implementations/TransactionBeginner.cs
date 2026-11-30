@@ -18,7 +18,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -65,17 +64,12 @@ internal class TransactionBeginner : ITransactionBeginner
             throw new InvalidOperationException("Server did not return a transaction ID.");
         }
 
-        if (!request.Options.TryGetValue(QueryApiAuthEnricher.AuthTokenKey, out var authToken))
-        {
-            throw new InvalidOperationException("The begin request did not record the auth token it used.");
-        }
-
-        var context = new QueryApiTransactionContext(txId, _affinityExtractor.Extract(result.ResponseHeaders), authToken);
+        var context = new QueryApiTransactionContext(txId, _affinityExtractor.Extract(result.ResponseHeaders), request.AuthToken);
         _contextTracker.Set(context);
         _logger.LogDebug("Transaction begun");
     }
 
-    private async Task<HttpRequestMessage> BuildRequestAsync(
+    private async Task<QueryApiRequest> BuildRequestAsync(
         System.Collections.Generic.IReadOnlyList<string> bookmarks,
         TransactionOptions options,
         CancellationToken cancellationToken)

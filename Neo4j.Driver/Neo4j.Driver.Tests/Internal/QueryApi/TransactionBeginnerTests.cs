@@ -72,11 +72,9 @@ public class TransactionBeginnerTests
                 headers));
     }
 
-    private static HttpRequestMessage RequestUsing(IAuthToken token)
+    private static QueryApiRequest RequestUsing(IAuthToken token)
     {
-        var request = new HttpRequestMessage();
-        request.Options.Set(QueryApiAuthEnricher.AuthTokenKey, token);
-        return request;
+        return new QueryApiRequest(new HttpRequestMessage(), token);
     }
 
     private QueryApiTransactionContextTracker UseRealContextTracker()
@@ -145,7 +143,7 @@ public class TransactionBeginnerTests
     [Fact]
     public async Task BeginAsync_Throws_WhenDeserializedBodyHasNoTransactionId()
     {
-        var request = new HttpRequestMessage();
+        var request = new QueryApiRequest(new HttpRequestMessage(), AuthTokens.None);
 
         _autoMocker.GetMock<IQueryApiRequestBuilder>()
             .Setup(x => x.PostAsync(It.IsAny<string>(), It.IsAny<IQueryApiRequestBody>(), It.IsAny<CancellationToken>()))

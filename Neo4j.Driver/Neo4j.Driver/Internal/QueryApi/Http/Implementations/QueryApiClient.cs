@@ -16,7 +16,6 @@
 #nullable enable
 
 using System.Net;
-using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Threading;
@@ -47,7 +46,7 @@ internal class QueryApiClient : IQueryApiClient
     }
 
     public async Task<QueryApiResult<TBody>> ExecuteAsync<TBody>(
-        HttpRequestMessage request,
+        QueryApiRequest request,
         CancellationToken cancellationToken = default)
         where TBody : QueryApiResponse
     {
@@ -61,7 +60,7 @@ internal class QueryApiClient : IQueryApiClient
         return new QueryApiResult<TBody>(received.Body ?? throw UnparseableResponse(received.Json), received.Headers);
     }
 
-    public async Task ExecuteAsync(HttpRequestMessage request, CancellationToken cancellationToken = default)
+    public async Task ExecuteAsync(QueryApiRequest request, CancellationToken cancellationToken = default)
     {
         var received = await SendAndReadAsync<ErrorsOnlyBody>(request, cancellationToken).ConfigureAwait(false);
 
@@ -72,7 +71,7 @@ internal class QueryApiClient : IQueryApiClient
     }
 
     public async Task<QueryApiQueryResult> ExecuteQueryAsync(
-        HttpRequestMessage request,
+        QueryApiRequest request,
         CancellationToken cancellationToken = default)
     {
         var received = await SendAndReadAsync<QueryApiResultBody>(request, cancellationToken).ConfigureAwait(false);
@@ -94,19 +93,19 @@ internal class QueryApiClient : IQueryApiClient
     }
 
     private async Task<ReceivedResponse<TBody>> SendAndReadAsync<TBody>(
-        HttpRequestMessage request,
+        QueryApiRequest request,
         CancellationToken cancellationToken)
         where TBody : QueryApiResponse
     {
         await _serverDiscovery.EnsureDiscoveredAsync(cancellationToken).ConfigureAwait(false);
-        using var response = await _httpTransport.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        using var response = await _httpTransport.SendAsync(request.Message, cancellationToken).ConfigureAwait(false);
 
         var json = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
         var body = await TryDeserializeAsync<TBody>(json, cancellationToken).ConfigureAwait(false);
         var failure = _failureReader.Read(response, json, body?.Errors);
-        if (failure is SecurityException security && request.Options.TryGetValue(QueryApiAuthEnricher.AuthTokenKey, out var token))
+        if (failure is SecurityException security)
         {
-            await _securityExceptionNotifier.NotifyAsync(token, security, cancellationToken).ConfigureAwait(false);
+            await _securityExceptionNotifier.NotifyAsync(request.AuthToken, security, cancellationToken).ConfigureAwait(false);
         }
 
         return new ReceivedResponse<TBody>(body, response.Headers, json, failure, response.StatusCode);
