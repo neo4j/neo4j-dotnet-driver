@@ -44,10 +44,7 @@ internal partial class QueryApiSessionComposition : ISessionScope, ITransactionS
             .Root<IInternalAsyncSession>("Session", kind: RootKinds.Public | RootKinds.Method)
 
             .Bind<IQueryApiTransactionContextTracker>().As(Scoped).To<QueryApiTransactionContextTracker>()
-            .Bind<IHttpRequestEnricher>(nameof(QueryApiClusterAffinityEnricher))
-            .To<QueryApiClusterAffinityEnricher>()
-
-            .Bind<IClusterAffinityExtractor>().To<QueryApiClusterAffinityExtractor>()
+            .Bind<IQueryApiClusterAffinity>().To<QueryApiClusterAffinity>()
             .Bind<ITransactionBeginner>().To<TransactionBeginner>()
             .Bind<ITransactionCommitter>().To<TransactionCommitter>()
             .Bind<ITransactionRollbacker>().To<TransactionRollbacker>()

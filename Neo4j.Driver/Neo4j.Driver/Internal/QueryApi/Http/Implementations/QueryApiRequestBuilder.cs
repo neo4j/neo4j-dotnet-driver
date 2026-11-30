@@ -15,7 +15,6 @@
 
 #nullable enable
 
-using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,7 +25,7 @@ internal class QueryApiRequestBuilder : IQueryApiRequestBuilder
 {
     private readonly IQueryApiAuthHeaderWriter _authHeaderWriter;
     private readonly IQueryApiAuthTokenSource _authTokenSource;
-    private readonly IEnumerable<IHttpRequestEnricher> _requestEnrichers;
+    private readonly IQueryApiClusterAffinity _clusterAffinity;
     private readonly IQueryApiJsonSerializer _jsonSerializer;
     private readonly IQueryApiRequestHeaderWriter _headerWriter;
     private readonly IQueryApiDatabase _database;
@@ -37,7 +36,7 @@ internal class QueryApiRequestBuilder : IQueryApiRequestBuilder
         IQueryApiDatabase database,
         IQueryApiAuthTokenSource authTokenSource,
         IQueryApiAuthHeaderWriter authHeaderWriter,
-        IEnumerable<IHttpRequestEnricher> requestEnrichers,
+        IQueryApiClusterAffinity clusterAffinity,
         IQueryApiJsonSerializer jsonSerializer,
         IQueryApiRequestHeaderWriter headerWriter)
     {
@@ -45,7 +44,7 @@ internal class QueryApiRequestBuilder : IQueryApiRequestBuilder
         _database = database;
         _authTokenSource = authTokenSource;
         _authHeaderWriter = authHeaderWriter;
-        _requestEnrichers = requestEnrichers;
+        _clusterAffinity = clusterAffinity;
         _jsonSerializer = jsonSerializer;
         _headerWriter = headerWriter;
     }
@@ -72,10 +71,7 @@ internal class QueryApiRequestBuilder : IQueryApiRequestBuilder
         var request = new HttpRequestMessage(method, _urlBuilder.Build($"db/{_database.GetName()}/{path}"));
         var authToken = await _authTokenSource.GetAuthTokenAsync(cancellationToken).ConfigureAwait(false);
         _authHeaderWriter.Apply(request, authToken);
-        foreach (var enricher in _requestEnrichers)
-        {
-            await enricher.Enrich(request, cancellationToken).ConfigureAwait(false);
-        }
+        _clusterAffinity.Apply(request);
 
         var version = QueryApiMediaVersion.V1_0;
         if (method == HttpMethod.Post)

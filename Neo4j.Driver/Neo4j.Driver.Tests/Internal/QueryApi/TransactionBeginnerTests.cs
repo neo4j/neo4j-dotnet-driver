@@ -114,8 +114,8 @@ public class TransactionBeginnerTests
     {
         SetupChain();
 
-        _autoMocker.GetMock<IClusterAffinityExtractor>()
-            .Setup(x => x.Extract(It.IsAny<HttpResponseHeaders>())).Returns("shard-99");
+        _autoMocker.GetMock<IQueryApiClusterAffinity>()
+            .Setup(x => x.Read(It.IsAny<HttpResponseHeaders>())).Returns("shard-99");
 
         var holder = UseRealContextTracker();
         var subject = _autoMocker.CreateInstance<TransactionBeginner>();
@@ -129,8 +129,8 @@ public class TransactionBeginnerTests
     {
         SetupChain();
 
-        _autoMocker.GetMock<IClusterAffinityExtractor>()
-            .Setup(x => x.Extract(It.IsAny<HttpResponseHeaders>())).Returns((string?)null);
+        _autoMocker.GetMock<IQueryApiClusterAffinity>()
+            .Setup(x => x.Read(It.IsAny<HttpResponseHeaders>())).Returns((string?)null);
 
         var holder = UseRealContextTracker();
         var subject = _autoMocker.CreateInstance<TransactionBeginner>();

@@ -23,7 +23,7 @@ namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class TransactionBeginner : ITransactionBeginner
 {
-    private readonly IClusterAffinityExtractor _affinityExtractor;
+    private readonly IQueryApiClusterAffinity _clusterAffinity;
     private readonly ISessionBookmarks _sessionBookmarks;
     private readonly IQueryApiClient _client;
     private readonly IQueryApiTransactionContextTracker _contextTracker;
@@ -35,7 +35,7 @@ internal class TransactionBeginner : ITransactionBeginner
     public TransactionBeginner(
         IQueryApiRequestBuilder requestBuilder,
         IQueryApiClient client,
-        IClusterAffinityExtractor affinityExtractor,
+        IQueryApiClusterAffinity clusterAffinity,
         ISessionContext sessionContext,
         IQueryApiUrlBuilder urlBuilder,
         ISessionBookmarks sessionBookmarks,
@@ -44,7 +44,7 @@ internal class TransactionBeginner : ITransactionBeginner
     {
         _requestBuilder = requestBuilder;
         _client = client;
-        _affinityExtractor = affinityExtractor;
+        _clusterAffinity = clusterAffinity;
         _sessionContext = sessionContext;
         _urlBuilder = urlBuilder;
         _sessionBookmarks = sessionBookmarks;
@@ -70,7 +70,7 @@ internal class TransactionBeginner : ITransactionBeginner
             throw new InvalidOperationException("Server did not return a transaction ID.");
         }
 
-        var context = new QueryApiTransactionContext(txId, _affinityExtractor.Extract(result.ResponseHeaders), request.AuthToken);
+        var context = new QueryApiTransactionContext(txId, _clusterAffinity.Read(result.ResponseHeaders), request.AuthToken);
         _contextTracker.Set(context);
         _logger.LogDebug("Transaction begun");
     }

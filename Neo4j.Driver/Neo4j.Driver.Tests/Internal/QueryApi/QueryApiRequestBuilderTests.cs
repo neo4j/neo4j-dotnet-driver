@@ -44,8 +44,6 @@ public class QueryApiRequestBuilderTests
 
     public QueryApiRequestBuilderTests()
     {
-        _autoMocker.Use<IEnumerable<IHttpRequestEnricher>>(Array.Empty<IHttpRequestEnricher>());
-
         _autoMocker.GetMock<IQueryApiDatabase>()
             .Setup(x => x.GetName())
             .Returns("neo4j");
@@ -118,17 +116,12 @@ public class QueryApiRequestBuilderTests
     }
 
     [Fact]
-    public async Task PostAsync_CallsAllEnrichers()
+    public async Task PostAsync_AppliesClusterAffinity_ToTheRequest()
     {
-        var enricher1 = new Mock<IHttpRequestEnricher>();
-        var enricher2 = new Mock<IHttpRequestEnricher>();
-        _autoMocker.Use<IEnumerable<IHttpRequestEnricher>>([enricher1.Object, enricher2.Object]);
-
         var subject = _autoMocker.CreateInstance<QueryApiRequestBuilder>();
-        await subject.PostAsync("query/v2", new TestBody(), TestContext.Current.CancellationToken);
+        var request = await subject.PostAsync("query/v2", new TestBody(), TestContext.Current.CancellationToken);
 
-        enricher1.Verify(x => x.Enrich(It.IsAny<HttpRequestMessage>(), It.IsAny<CancellationToken>()), Times.Once);
-        enricher2.Verify(x => x.Enrich(It.IsAny<HttpRequestMessage>(), It.IsAny<CancellationToken>()), Times.Once);
+        _autoMocker.GetMock<IQueryApiClusterAffinity>().Verify(x => x.Apply(request.Message), Times.Once);
     }
 
     [Fact]

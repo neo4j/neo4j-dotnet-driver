@@ -15,11 +15,14 @@
 
 #nullable enable
 
+using System.Net.Http;
 using System.Net.Http.Headers;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal interface IClusterAffinityExtractor
+internal interface IQueryApiClusterAffinity
 {
-    string? Extract(HttpResponseHeaders headers);
+    string? Read(HttpResponseHeaders headers);
+
+    void Apply(HttpRequestMessage request);
 }

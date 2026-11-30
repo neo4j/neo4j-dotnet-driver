@@ -15,18 +15,34 @@
 
 #nullable enable
 
+using System.Net.Http;
 using System.Net.Http.Headers;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal class QueryApiClusterAffinityExtractor : IClusterAffinityExtractor
+internal class QueryApiClusterAffinity : IQueryApiClusterAffinity
 {
     private const string HeaderName = "neo4j-cluster-affinity";
 
-    public string? Extract(HttpResponseHeaders headers)
+    private readonly IQueryApiTransactionContextTracker _contextTracker;
+
+    public QueryApiClusterAffinity(IQueryApiTransactionContextTracker contextTracker)
     {
-        return headers.TryGetValues(HeaderName, out var vals)
-            ? string.Join(",", vals)
+        _contextTracker = contextTracker;
+    }
+
+    public string? Read(HttpResponseHeaders headers)
+    {
+        return headers.TryGetValues(HeaderName, out var values)
+            ? string.Join(",", values)
             : null;
+    }
+
+    public void Apply(HttpRequestMessage request)
+    {
+        if (_contextTracker.TryGetContext(out var context) && context.ClusterAffinity is { } affinity)
+        {
+            request.Headers.TryAddWithoutValidation(HeaderName, affinity);
+        }
     }
 }
