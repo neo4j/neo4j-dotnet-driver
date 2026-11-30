@@ -15,6 +15,7 @@
 
 #nullable enable
 
+using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using Pure.DI;
@@ -66,7 +67,14 @@ internal partial class QueryApiDriverComposition : IProtocolAdapter, IQueryApiSh
             .Bind<IConnectivityVerifier>().To<ConnectivityVerifier>()
             .Bind<IServerDiscovery>().As(Singleton).To<ServerDiscovery>()
             .Bind<IQueryApiHttpTransport>().As(Singleton).To<QueryApiHttpTransport>()
-            .Bind<ISessionFactory>().To<QueryApiSessionFactory>()
+            .Bind<Func<SessionConfig, ILoggingContextTracker, ISessionScope>>()
+            .To<Func<SessionConfig, ILoggingContextTracker, ISessionScope>>(
+                ctx =>
+                {
+                    ctx.Inject<IQueryApiSharedDriverServices>(out var driver);
+                    return (config, tracker) => new QueryApiSessionComposition(config, tracker, driver);
+                })
+            .Bind<ISessionFactory>().To<SessionFactory>()
             .Bind<ISessionIdGenerator>().To<SessionIdGenerator>()
 
             .Bind<IQueryApiProtocolAdapter>().As(Singleton).To<QueryApiProtocolAdapter>()

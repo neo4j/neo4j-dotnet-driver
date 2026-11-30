@@ -18,24 +18,24 @@
 using System;
 using System.Threading.Tasks;
 
-namespace Neo4j.Driver.Internal.QueryApi;
+namespace Neo4j.Driver.Internal;
 
-internal class QueryApiSessionFactory : ISessionFactory
+internal class SessionFactory : ISessionFactory
 {
-    private readonly IQueryApiSharedDriverServices _driver;
     private readonly ILoggingContextTracker _driverTracker;
     private readonly ILogger _logger;
+    private readonly Func<SessionConfig, ILoggingContextTracker, ISessionScope> _scopeFactory;
     private readonly ISessionIdGenerator _sessionIdGenerator;
 
-    public QueryApiSessionFactory(
+    public SessionFactory(
         ISessionIdGenerator sessionIdGenerator,
         ILoggingContextTracker driverTracker,
-        IQueryApiSharedDriverServices driver,
+        Func<SessionConfig, ILoggingContextTracker, ISessionScope> scopeFactory,
         ILogger logger)
     {
         _sessionIdGenerator = sessionIdGenerator;
         _driverTracker = driverTracker;
-        _driver = driver;
+        _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
@@ -47,20 +47,20 @@ internal class QueryApiSessionFactory : ISessionFactory
         var sessionTracker = _driverTracker.CreateChild();
         sessionTracker.Add("session", sessionId);
 
-        var composition = new QueryApiSessionComposition(config, sessionTracker, _driver);
+        var scope = _scopeFactory(config, sessionTracker);
 
-        var session = composition.Session();
-        session.Disposed += GetSessionDisposedHandler(composition);
+        var session = scope.Session();
+        session.Disposed += GetSessionDisposedHandler(scope);
         return session;
     }
 
-    private static AsyncEventHandler GetSessionDisposedHandler(IDisposable composition)
+    private static AsyncEventHandler GetSessionDisposedHandler(IDisposable scope)
     {
         return SessionDisposed;
 
         Task SessionDisposed(object? o, EventArgs eventArgs)
         {
-            composition.Dispose();
+            scope.Dispose();
             return Task.CompletedTask;
         }
     }

@@ -15,7 +15,6 @@
 
 #nullable enable
 
-using System;
 using System.Diagnostics.CodeAnalysis;
 using Pure.DI;
 using static Pure.DI.Lifetime;
@@ -23,12 +22,7 @@ using static Pure.DI.Lifetime;
 namespace Neo4j.Driver.Internal.QueryApi;
 
 
-internal interface IQueryApiTransactionScope : IDisposable
-{
-    IScopedTransaction Transaction();
-}
-
-internal partial class QueryApiSessionComposition : IQueryApiTransactionScope
+internal partial class QueryApiSessionComposition : ISessionScope, ITransactionScope
 {
     [SuppressMessage("ReSharper", "UnusedMember.Local", Justification = "Used to setup DI")]
     private static void Setup()
@@ -49,8 +43,8 @@ internal partial class QueryApiSessionComposition : IQueryApiTransactionScope
             .To((DriverContext c) => new TransactionConfigBuilder(c.Neo4JLogger, new TransactionConfig()))
 
             .Bind<IAutoCommitRunner>().To<AutoCommitRunner>()
-            .Bind<ITransactionFactory>().To<QueryApiTransactionFactory>()
-            .Bind<IQueryApiTransactionScope>().To((QueryApiSessionComposition c) => new QueryApiSessionComposition(c))
+            .Bind<ITransactionFactory>().To<TransactionFactory>()
+            .Bind<ITransactionScope>().To((QueryApiSessionComposition c) => new QueryApiSessionComposition(c))
 
             .Bind<IInternalAsyncSession>().To<ScopedSession>()
             .Root<IInternalAsyncSession>("Session", kind: RootKinds.Public | RootKinds.Method)

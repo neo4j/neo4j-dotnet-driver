@@ -22,20 +22,18 @@ using FluentAssertions;
 using Moq;
 using Moq.AutoMock;
 using Neo4j.Driver.Internal;
-using Neo4j.Driver.Internal.QueryApi;
-using Neo4j.Driver.Tests.Internal.Core;
 using Xunit;
 
-namespace Neo4j.Driver.Tests.Internal.QueryApi;
+namespace Neo4j.Driver.Tests.Internal.Core;
 
-public class QueryApiTransactionFactoryTests
+public class TransactionFactoryTests
 {
     private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<ScopedTransaction>();
-    private readonly Mock<IQueryApiTransactionScope> _transactionScope = new();
+    private readonly Mock<ITransactionScope> _transactionScope = new();
     private readonly ScopedTransaction _transaction;
     private readonly TransactionOptions _options = new(AccessMode.Read, TransactionConfig.Default);
 
-    public QueryApiTransactionFactoryTests()
+    public TransactionFactoryTests()
     {
         _autoMocker.GetMock<ITransactionRollbacker>()
             .Setup(x => x.RollbackAsync(It.IsAny<CancellationToken>()))
@@ -47,9 +45,9 @@ public class QueryApiTransactionFactoryTests
 
     private Mock<ITransactionBeginner> Beginner => _autoMocker.GetMock<ITransactionBeginner>();
 
-    private QueryApiTransactionFactory CreateFactory()
+    private TransactionFactory CreateFactory()
     {
-        return new QueryApiTransactionFactory(() => _transactionScope.Object, new TestLogger(typeof(QueryApiTransactionFactory)));
+        return new TransactionFactory(() => _transactionScope.Object, new TestLogger(typeof(TransactionFactory)));
     }
 
     [Fact]

@@ -19,14 +19,14 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Neo4j.Driver.Internal.QueryApi;
+namespace Neo4j.Driver.Internal;
 
-internal class QueryApiTransactionFactory : ITransactionFactory
+internal class TransactionFactory : ITransactionFactory
 {
     private readonly ILogger _logger;
-    private readonly Func<IQueryApiTransactionScope> _scopeFactory;
+    private readonly Func<ITransactionScope> _scopeFactory;
 
-    public QueryApiTransactionFactory(Func<IQueryApiTransactionScope> scopeFactory, ILogger logger)
+    public TransactionFactory(Func<ITransactionScope> scopeFactory, ILogger logger)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
