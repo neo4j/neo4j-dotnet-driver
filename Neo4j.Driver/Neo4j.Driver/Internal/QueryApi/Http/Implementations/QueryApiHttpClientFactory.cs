@@ -16,15 +16,16 @@
 #nullable enable
 
 using System.Net.Http;
+using System.Threading;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal class QueryApiHttpHandlerFactory : IQueryApiHttpHandlerFactory
+internal class QueryApiHttpClientFactory : IQueryApiHttpClientFactory
 {
     private readonly Config _config;
     private readonly IQueryApiHttpSecurity _security;
 
-    public QueryApiHttpHandlerFactory(Config config, IQueryApiHttpSecurity security)
+    public QueryApiHttpClientFactory(Config config, IQueryApiHttpSecurity security)
     {
         _config = config;
         _security = security;
@@ -43,5 +44,12 @@ internal class QueryApiHttpHandlerFactory : IQueryApiHttpHandlerFactory
 
         _security.Apply(handler);
         return handler;
+    }
+
+    public HttpClient CreateClient()
+    {
+        var client = new HttpClient(CreateHandler()) { Timeout = Timeout.InfiniteTimeSpan };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(Config.DefaultUserAgent);
+        return client;
     }
 }

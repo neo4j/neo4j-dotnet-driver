@@ -19,7 +19,7 @@ using System.Net.Http;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal interface IQueryApiHttpHandlerFactory
+internal interface IQueryApiHttpClientFactory
 {
-    SocketsHttpHandler CreateHandler();
+    HttpClient CreateClient();
 }

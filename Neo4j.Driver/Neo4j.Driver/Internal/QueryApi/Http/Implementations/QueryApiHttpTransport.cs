@@ -28,16 +28,10 @@ internal class QueryApiHttpTransport : IQueryApiHttpTransport
     private readonly ILogger _logger;
     private bool _disposed;
 
-    public QueryApiHttpTransport(ILogger logger, HttpMessageHandler handler)
+    public QueryApiHttpTransport(ILogger logger, HttpClient client)
     {
         _logger = logger;
-        _client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
-        _client.DefaultRequestHeaders.UserAgent.ParseAdd(Config.DefaultUserAgent);
-    }
-
-    internal HttpClient Client
-    {
-        get { return _client; }
+        _client = client;
     }
 
     public async Task<HttpResponseMessage> SendAsync(
@@ -73,7 +67,6 @@ internal class QueryApiHttpTransport : IQueryApiHttpTransport
     public ValueTask DisposeAsync()
     {
         _disposed = true;
-        _client.Dispose();
         return ValueTask.CompletedTask;
     }
 }

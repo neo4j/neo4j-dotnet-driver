@@ -46,10 +46,10 @@ public class QueryApiHttpTransportTests
             ? new QueryApiTlsHttpSecurity(
                 context.Config,
                 context,
-                new DefaultTlsNegotiator(context.Neo4JLogger, context.EncryptionManager))
+                new ServerCertificateValidator(context.Neo4JLogger, context.EncryptionManager.TrustManager))
             : new QueryApiPlainHttpSecurity();
-        var handler = new QueryApiHttpHandlerFactory(context.Config, security).CreateHandler();
-        return new QueryApiHttpTransport(_logger.Object, handler);
+        var client = new QueryApiHttpClientFactory(context.Config, security).CreateClient();
+        return new QueryApiHttpTransport(_logger.Object, client);
     }
 
     private static CancellationTokenSource TimeLimit()
@@ -121,16 +121,6 @@ public class QueryApiHttpTransportTests
         var error = await act.Should().ThrowAsync<ObjectDisposedException>();
         error.Which.Message.Should()
             .StartWith("Failed to acquire a new connection as the driver has already been disposed.");
-    }
-
-    [Fact]
-    public async Task Client_HasNoRequestTimeout_SoTheServerTimeoutAndTheCallersTokenGovern()
-    {
-        await using var transport = CreateTransport();
-
-        var timeout = transport.Client.Timeout;
-
-        timeout.Should().Be(Timeout.InfiniteTimeSpan);
     }
 
     [Fact]

@@ -70,7 +70,7 @@ internal partial class QueryApiDriverComposition : IProtocolAdapter, IQueryApiSh
             .Bind<IConnectivityVerifier>().To<ConnectivityVerifier>()
             .Bind<IServerDiscovery>().As(Singleton).To<ServerDiscovery>()
             .Bind<IServerCertificateValidator>()
-            .To((DriverContext c) => new DefaultTlsNegotiator(c.Neo4JLogger, c.EncryptionManager))
+            .To((DriverContext c) => new ServerCertificateValidator(c.Neo4JLogger, c.EncryptionManager.TrustManager))
             .Bind<IQueryApiHttpSecurity>().To<IQueryApiHttpSecurity>(
                 ctx =>
                 {
@@ -83,9 +83,8 @@ internal partial class QueryApiDriverComposition : IProtocolAdapter, IQueryApiSh
                     ctx.Inject<QueryApiTlsHttpSecurity>(out var tls);
                     return tls;
                 })
-            .Bind<IQueryApiHttpHandlerFactory>().To<QueryApiHttpHandlerFactory>()
-            .Bind<HttpMessageHandler>().As(Singleton)
-            .To((IQueryApiHttpHandlerFactory f) => (HttpMessageHandler)f.CreateHandler())
+            .Bind<IQueryApiHttpClientFactory>().To<QueryApiHttpClientFactory>()
+            .Bind<HttpClient>().As(Singleton).To((IQueryApiHttpClientFactory f) => f.CreateClient())
             .Bind<IQueryApiHttpTransport>().As(Singleton).To<QueryApiHttpTransport>()
             .Bind<Func<SessionConfig, ILoggingContextTracker, ISessionScope>>()
             .To<Func<SessionConfig, ILoggingContextTracker, ISessionScope>>(

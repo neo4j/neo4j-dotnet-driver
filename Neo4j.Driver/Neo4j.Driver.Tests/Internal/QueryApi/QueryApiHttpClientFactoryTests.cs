@@ -17,6 +17,7 @@
 
 using System;
 using System.Net.Http;
+using System.Threading;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Moq;
@@ -27,16 +28,47 @@ using Xunit;
 
 namespace Neo4j.Driver.Tests.Internal.QueryApi;
 
-public class QueryApiHttpHandlerFactoryTests
+public class QueryApiHttpClientFactoryTests
 {
-    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiHttpHandlerFactory>();
+    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiHttpClientFactory>();
 
-    private QueryApiHttpHandlerFactory CreateFactory(Action<ConfigBuilder>? config = null)
+    private QueryApiHttpClientFactory CreateFactory(Action<ConfigBuilder>? config = null)
     {
         var builder = new ConfigBuilder(new Config());
         config?.Invoke(builder);
         _autoMocker.Use(builder.Build());
-        return _autoMocker.CreateInstance<QueryApiHttpHandlerFactory>();
+        return _autoMocker.CreateInstance<QueryApiHttpClientFactory>();
+    }
+
+    [Fact]
+    public void CreateClient_HasNoRequestTimeout_SoTheServerTimeoutAndTheCallersTokenGovern()
+    {
+        var factory = CreateFactory();
+
+        using var client = factory.CreateClient();
+
+        client.Timeout.Should().Be(Timeout.InfiniteTimeSpan);
+    }
+
+    [Fact]
+    public void CreateClient_SendsTheDriversUserAgent_NotTheConfiguredOne()
+    {
+        var factory = CreateFactory(builder => builder.WithUserAgent("my-custom-agent"));
+
+        using var client = factory.CreateClient();
+
+        client.DefaultRequestHeaders.UserAgent.ToString().Should().Be(Config.DefaultUserAgent);
+    }
+
+    [Fact]
+    public void CreateClient_SecuresTheHandler()
+    {
+        var factory = CreateFactory();
+
+        using var client = factory.CreateClient();
+
+        _autoMocker.GetMock<IQueryApiHttpSecurity>()
+            .Verify(x => x.Apply(It.IsAny<SocketsHttpHandler>()), Times.Once);
     }
 
     [Fact]

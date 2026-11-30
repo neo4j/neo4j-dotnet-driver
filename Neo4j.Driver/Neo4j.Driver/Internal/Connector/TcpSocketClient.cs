@@ -214,8 +214,8 @@ internal sealed class TcpSocketClient : ITcpSocketClient
 
     private SslStream CreateSecureStream(Uri uri)
     {
-        var negotiator = DriverContext.Config.TlsNegotiator ??
-            new DefaultTlsNegotiator(_neo4JLogger, DriverContext.EncryptionManager);
+        var validator = new ServerCertificateValidator(_neo4JLogger, DriverContext.EncryptionManager.TrustManager);
+        var negotiator = DriverContext.Config.TlsNegotiator ?? new DefaultTlsNegotiator(validator);
 
         return negotiator.NegotiateTls(uri, ReaderStream);
     }
