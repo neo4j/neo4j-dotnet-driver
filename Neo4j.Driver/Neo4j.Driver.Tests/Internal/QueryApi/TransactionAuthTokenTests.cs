@@ -34,7 +34,7 @@ namespace Neo4j.Driver.Tests.Internal.QueryApi;
 /// </summary>
 public class TransactionAuthTokenTests
 {
-    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<TransactionBeginner>();
+    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiTransactionBeginner>();
 
     public TransactionAuthTokenTests()
     {
@@ -68,7 +68,7 @@ public class TransactionAuthTokenTests
             .Returns(
                 async () => new QueryApiRequest(new HttpRequestMessage(), await tokenSource.GetAuthTokenAsync()));
 
-        var beginner = _autoMocker.CreateInstance<TransactionBeginner>();
+        var beginner = _autoMocker.CreateInstance<QueryApiTransactionBeginner>();
         await beginner.BeginAsync(new TransactionOptions(AccessMode.Write, TransactionConfig.Default));
         return tokenSource;
     }

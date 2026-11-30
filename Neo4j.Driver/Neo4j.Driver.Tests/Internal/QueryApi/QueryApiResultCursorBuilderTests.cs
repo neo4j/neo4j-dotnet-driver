@@ -33,7 +33,7 @@ public class QueryApiResultCursorBuilderTests
     private static readonly Query AnyQuery = new("RETURN 1");
 
     private static readonly IQueryApiResultCursorBuilder Builder = new QueryApiResultCursorBuilder(
-        Mock.Of<IResultSummaryFactory>(),
+        Mock.Of<IQueryApiResultSummaryFactory>(),
         new JsonValueDecoder([]),
         Mock.Of<IQueryApiDatabase>(db => db.GetName() == "neo4j"));
 
@@ -97,7 +97,7 @@ public class QueryApiResultCursorBuilderTests
     {
         var body = new QueryApiResultBody { Data = new QueryApiDataBody { Fields = ["n"], Values = [] } };
         var summary = Mock.Of<IResultSummary>();
-        var factory = new Mock<IResultSummaryFactory>();
+        var factory = new Mock<IQueryApiResultSummaryFactory>();
         factory.Setup(x => x.Create(AnyQuery, "neo4j", body)).Returns(summary);
         var builder = new QueryApiResultCursorBuilder(
             factory.Object,

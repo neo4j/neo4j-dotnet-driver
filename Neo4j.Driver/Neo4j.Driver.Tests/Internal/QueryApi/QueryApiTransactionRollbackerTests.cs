@@ -31,13 +31,13 @@ namespace Neo4j.Driver.Tests.Internal.QueryApi;
 /// Rolling back a transaction discards all statements run within it. A DELETE request is used — the only Query
 /// API operation that is not a POST. Spec: https://neo4j.com/docs/query-api/current/#query-api-rollback-transaction
 /// </summary>
-public class TransactionRollbackerTests
+public class QueryApiTransactionRollbackerTests
 {
     private const string TxId = "tx-1";
 
-    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<TransactionRollbacker>();
+    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiTransactionRollbacker>();
 
-    public TransactionRollbackerTests()
+    public QueryApiTransactionRollbackerTests()
     {
         _autoMocker.GetMock<IQueryApiTransactionContextTracker>()
             .Setup(x => x.GetContext())
@@ -60,7 +60,7 @@ public class TransactionRollbackerTests
             .Setup(x => x.ExecuteAsync(request, It.IsAny<CancellationToken>()))
             .ThrowsAsync(failure);
 
-        var subject = _autoMocker.CreateInstance<TransactionRollbacker>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionRollbacker>();
         var act = () => subject.RollbackAsync(TestContext.Current.CancellationToken);
 
         (await act.Should().ThrowAsync<ClientException>()).Which.Should().BeSameAs(failure);

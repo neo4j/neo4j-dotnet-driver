@@ -20,7 +20,7 @@ using System.Threading.Tasks;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal class TransactionCommitter : ITransactionCommitter
+internal class QueryApiTransactionCommitter : ITransactionCommitter
 {
     private readonly ISessionBookmarks _sessionBookmarks;
     private readonly IQueryApiClient _client;
@@ -29,7 +29,7 @@ internal class TransactionCommitter : ITransactionCommitter
     private readonly IQueryApiRequestBuilder _requestBuilder;
     private readonly IQueryApiTransactionContextTracker _txContextTracker;
 
-    public TransactionCommitter(
+    public QueryApiTransactionCommitter(
         IQueryApiRequestBuilder requestBuilder,
         IQueryApiClient client,
         IQueryApiTransactionContextTracker txContextTracker,

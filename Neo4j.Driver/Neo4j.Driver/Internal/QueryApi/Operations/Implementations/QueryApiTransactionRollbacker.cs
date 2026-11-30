@@ -20,7 +20,7 @@ using System.Threading.Tasks;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal class TransactionRollbacker : ITransactionRollbacker
+internal class QueryApiTransactionRollbacker : ITransactionRollbacker
 {
     private readonly IQueryApiClient _client;
     private readonly ILogger _logger;
@@ -28,7 +28,7 @@ internal class TransactionRollbacker : ITransactionRollbacker
     private readonly IQueryApiRequestBuilder _requestBuilder;
     private readonly IQueryApiTransactionContextTracker _txContextTracker;
 
-    public TransactionRollbacker(
+    public QueryApiTransactionRollbacker(
         IQueryApiRequestBuilder requestBuilder,
         IQueryApiClient client,
         IQueryApiTransactionContextTracker txContextTracker,

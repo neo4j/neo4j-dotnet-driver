@@ -37,7 +37,7 @@ public class TransactionDeferredFailureTests
 {
     private const string TxId = "tx-1";
 
-    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<TransactionRunner>();
+    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiTransactionRunner>();
     private readonly ClientException _failure = new("Neo.ClientError.Statement.ArithmeticError", "/ by zero");
 
     public TransactionDeferredFailureTests()
@@ -64,7 +64,7 @@ public class TransactionDeferredFailureTests
 
     private async Task<ScopedTransaction> TransactionWhoseRunReturnedADeferredFailureAsync()
     {
-        _autoMocker.Use<ITransactionRunner>(_autoMocker.CreateInstance<TransactionRunner>());
+        _autoMocker.Use<ITransactionRunner>(_autoMocker.CreateInstance<QueryApiTransactionRunner>());
 
         var subject = _autoMocker.CreateInstance<ScopedTransaction>();
         await subject.BeginAsync(new TransactionOptions(AccessMode.Write, TransactionConfig.Default));

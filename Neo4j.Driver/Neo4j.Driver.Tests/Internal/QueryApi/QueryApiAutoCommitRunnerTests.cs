@@ -33,12 +33,12 @@ using Xunit;
 
 namespace Neo4j.Driver.Tests.Internal.QueryApi;
 
-public class AutoCommitRunnerTests
+public class QueryApiAutoCommitRunnerTests
 {
-    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<AutoCommitRunner>();
+    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiAutoCommitRunner>();
     private readonly SessionBookmarks _sessionBookmarks = new(SessionConfig.Builder.Build());
 
-    public AutoCommitRunnerTests()
+    public QueryApiAutoCommitRunnerTests()
     {
         _autoMocker.Use<ISessionBookmarks>(_sessionBookmarks);
     }
@@ -81,7 +81,7 @@ public class AutoCommitRunnerTests
             .Setup(x => x.Build(responseBody, null, query))
             .Returns(expectedCursor);
 
-        var subject = _autoMocker.CreateInstance<AutoCommitRunner>();
+        var subject = _autoMocker.CreateInstance<QueryApiAutoCommitRunner>();
         var cursor = await subject.RunAsync(query, TransactionConfig.Default, TestContext.Current.CancellationToken);
 
         cursor.Should().BeSameAs(expectedCursor);
@@ -96,7 +96,7 @@ public class AutoCommitRunnerTests
             .Setup(x => x.Build(It.IsAny<QueryApiResultBody>(), It.IsAny<IResponsePipelineError?>(), It.IsAny<Query>()))
             .Returns(new Mock<IResultCursor>().Object);
 
-        var subject = _autoMocker.CreateInstance<AutoCommitRunner>();
+        var subject = _autoMocker.CreateInstance<QueryApiAutoCommitRunner>();
         await subject.RunAsync(new Query("RETURN 1"), TransactionConfig.Default, TestContext.Current.CancellationToken);
 
         _sessionBookmarks.GetCurrentBookmarks()!.Values.Should().Equal("neo4j:bookmark:v1:tx55");
@@ -127,7 +127,7 @@ public class AutoCommitRunnerTests
             .Setup(x => x.Build(It.IsAny<QueryApiResultBody>(), It.IsAny<IResponsePipelineError?>(), It.IsAny<Query>()))
             .Returns(new Mock<IResultCursor>().Object);
 
-        var subject = _autoMocker.CreateInstance<AutoCommitRunner>();
+        var subject = _autoMocker.CreateInstance<QueryApiAutoCommitRunner>();
         await subject.RunAsync(new Query("RETURN 1"), TransactionConfig.Default, TestContext.Current.CancellationToken);
 
         var body = capturedBody.Should().BeOfType<QueryApiAutoCommitRequest>().Subject;
@@ -150,7 +150,7 @@ public class AutoCommitRunnerTests
             .Setup(x => x.ExecuteQueryAsync(request, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new ServiceUnavailableException("HTTP 503"));
 
-        var subject = _autoMocker.CreateInstance<AutoCommitRunner>();
+        var subject = _autoMocker.CreateInstance<QueryApiAutoCommitRunner>();
         var act = () => subject.RunAsync(new Query("RETURN 1"), TransactionConfig.Default, TestContext.Current.CancellationToken);
 
         await act.Should().ThrowAsync<ServiceUnavailableException>();
@@ -187,7 +187,7 @@ public class AutoCommitRunnerTests
             .Setup(x => x.Build(It.IsAny<QueryApiResultBody>(), It.IsAny<IResponsePipelineError?>(), It.IsAny<Query>()))
             .Returns(new Mock<IResultCursor>().Object);
 
-        var subject = _autoMocker.CreateInstance<AutoCommitRunner>();
+        var subject = _autoMocker.CreateInstance<QueryApiAutoCommitRunner>();
         await subject.RunAsync(new Query("RETURN 1"), TransactionConfig.Default, TestContext.Current.CancellationToken);
 
         var body = capturedBody.Should().BeOfType<QueryApiAutoCommitRequest>().Subject;
@@ -209,7 +209,7 @@ public class AutoCommitRunnerTests
                 It.IsAny<Query>()))
             .Returns(expectedCursor);
 
-        var subject = _autoMocker.CreateInstance<AutoCommitRunner>();
+        var subject = _autoMocker.CreateInstance<QueryApiAutoCommitRunner>();
         var cursor = await subject.RunAsync(new Query("RETURN 1/0 AS n"), TransactionConfig.Default, TestContext.Current.CancellationToken);
 
         cursor.Should().BeSameAs(expectedCursor);
@@ -229,7 +229,7 @@ public class AutoCommitRunnerTests
         _autoMocker.GetMock<IQueryApiResultCursorBuilder>()
             .Setup(x => x.Build(It.IsAny<QueryApiResultBody>(), It.IsAny<IResponsePipelineError?>(), It.IsAny<Query>()))
             .Returns(new Mock<IResultCursor>().Object);
-        var subject = _autoMocker.CreateInstance<AutoCommitRunner>();
+        var subject = _autoMocker.CreateInstance<QueryApiAutoCommitRunner>();
 
         await subject.RunAsync(new Query("Invalid"), TransactionConfig.Default, TestContext.Current.CancellationToken);
 

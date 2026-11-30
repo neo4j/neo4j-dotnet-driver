@@ -36,30 +36,30 @@ namespace Neo4j.Driver.Tests.Internal.QueryApi;
 /// advertises both the Query API endpoint and a server version. No dummy query is run. Decision ref:
 /// https://neo4j.com/docs/http-api/current/discovery/
 /// </summary>
-public class ConnectivityVerifierTests
+public class QueryApiConnectivityVerifierTests
 {
     private static readonly Uri BaseUri = new("https://neo4j.example.com:7474/");
 
-    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<ConnectivityVerifier>();
+    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiConnectivityVerifier>();
 
-    public ConnectivityVerifierTests()
+    public QueryApiConnectivityVerifierTests()
     {
         var serverInfo = new QueryApiServerInfo(TestDriverContext.With(uri: BaseUri));
         _autoMocker.Use<IServerInfo>(serverInfo);
         _autoMocker.Use<IServerAgentWriter>(serverInfo);
     }
 
-    private static ConnectivityVerifier.DiscoveryResponse ValidDiscovery(
+    private static QueryApiConnectivityVerifier.DiscoveryResponse ValidDiscovery(
         string? query = "http://localhost:7474/query/v2",
         string? neo4jVersion = "5.18.0")
     {
-        return new ConnectivityVerifier.DiscoveryResponse { Query = query, Neo4jVersion = neo4jVersion };
+        return new QueryApiConnectivityVerifier.DiscoveryResponse { Query = query, Neo4jVersion = neo4jVersion };
     }
 
-    private void SetupDiscoveryResponse(ConnectivityVerifier.DiscoveryResponse body)
+    private void SetupDiscoveryResponse(QueryApiConnectivityVerifier.DiscoveryResponse body)
     {
         _autoMocker.GetMock<IJsonDeserializer>()
-            .Setup(x => x.DeserializeAsync<ConnectivityVerifier.DiscoveryResponse>(
+            .Setup(x => x.DeserializeAsync<QueryApiConnectivityVerifier.DiscoveryResponse>(
                 It.IsAny<Stream>(),
                 JsonNamingPolicy.SnakeCaseLower,
                 It.IsAny<CancellationToken>()))
@@ -96,7 +96,7 @@ public class ConnectivityVerifierTests
 
         SetupDiscoveryResponse(ValidDiscovery(neo4jVersion: "5.22.0"));
 
-        var subject = _autoMocker.CreateInstance<ConnectivityVerifier>();
+        var subject = _autoMocker.CreateInstance<QueryApiConnectivityVerifier>();
         var serverInfo = await subject.VerifyAsync(TestContext.Current.CancellationToken);
 
         serverInfo.Address.Should().Be("neo4j.example.com:7474");
@@ -113,7 +113,7 @@ public class ConnectivityVerifierTests
             .Callback<HttpRequestMessage, CancellationToken>((request, _) => accept = request.Headers.Accept.ToString())
             .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([]) });
 
-        var subject = _autoMocker.CreateInstance<ConnectivityVerifier>();
+        var subject = _autoMocker.CreateInstance<QueryApiConnectivityVerifier>();
         await subject.VerifyAsync(TestContext.Current.CancellationToken);
 
         accept.Should().Be("application/json");
@@ -127,7 +127,7 @@ public class ConnectivityVerifierTests
 
         SetupDiscoveryResponse(ValidDiscovery(query: null));
 
-        var subject = _autoMocker.CreateInstance<ConnectivityVerifier>();
+        var subject = _autoMocker.CreateInstance<QueryApiConnectivityVerifier>();
         var act = () => subject.VerifyAsync(TestContext.Current.CancellationToken);
 
         await act.Should()
@@ -142,7 +142,7 @@ public class ConnectivityVerifierTests
 
         SetupDiscoveryResponse(ValidDiscovery(neo4jVersion: null));
 
-        var subject = _autoMocker.CreateInstance<ConnectivityVerifier>();
+        var subject = _autoMocker.CreateInstance<QueryApiConnectivityVerifier>();
         var act = () => subject.VerifyAsync(TestContext.Current.CancellationToken);
 
         await act.Should()
@@ -161,7 +161,7 @@ public class ConnectivityVerifierTests
             .Setup(x => x.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new ServiceUnavailableException("HTTP 404 GET https://neo4j.example.com:7474/ : "));
 
-        var subject = _autoMocker.CreateInstance<ConnectivityVerifier>();
+        var subject = _autoMocker.CreateInstance<QueryApiConnectivityVerifier>();
         var act = () => subject.VerifyAsync(TestContext.Current.CancellationToken);
 
         await act.Should()
@@ -187,7 +187,7 @@ public class ConnectivityVerifierTests
             .Setup(x => x.Read(response, "not found", null))
             .Returns(failure);
 
-        var subject = _autoMocker.CreateInstance<ConnectivityVerifier>();
+        var subject = _autoMocker.CreateInstance<QueryApiConnectivityVerifier>();
         var act = () => subject.VerifyAsync(TestContext.Current.CancellationToken);
 
         (await act.Should().ThrowAsync<ServiceUnavailableException>()).Which.Should().BeSameAs(failure);

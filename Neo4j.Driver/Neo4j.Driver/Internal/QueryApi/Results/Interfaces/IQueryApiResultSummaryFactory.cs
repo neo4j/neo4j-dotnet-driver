@@ -17,7 +17,7 @@
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal interface IResultSummaryFactory
+internal interface IQueryApiResultSummaryFactory
 {
     IResultSummary Create(Query query, string database, QueryApiResultBody body);
 }

@@ -37,15 +37,15 @@ namespace Neo4j.Driver.Tests.Internal.QueryApi;
 /// <c>neo4j-cluster-affinity</c> header that must be forwarded on all subsequent requests. Spec:
 /// https://neo4j.com/docs/query-api/current/#query-api-begin-transaction
 /// </summary>
-public class TransactionBeginnerTests
+public class QueryApiTransactionBeginnerTests
 {
-    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<TransactionBeginner>();
+    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiTransactionBeginner>();
     private readonly SessionBookmarks _sessionBookmarks = new(SessionConfig.Builder.Build());
     private readonly TransactionOptions _writeOptions = new(AccessMode.Write, TransactionConfig.Default);
     private readonly IAuthToken _beginToken = AuthTokens.Bearer("begin-token");
     private IQueryApiRequestBody? _capturedBody;
 
-    public TransactionBeginnerTests()
+    public QueryApiTransactionBeginnerTests()
     {
         _autoMocker.Use<ISessionBookmarks>(_sessionBookmarks);
     }
@@ -91,7 +91,7 @@ public class TransactionBeginnerTests
         SetupChain(txId: "tx-abc-123");
 
         var holder = UseRealContextTracker();
-        var subject = _autoMocker.CreateInstance<TransactionBeginner>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionBeginner>();
         await subject.BeginAsync(_writeOptions, TestContext.Current.CancellationToken);
 
         holder.GetContext().TxId.Should().Be("tx-abc-123");
@@ -103,7 +103,7 @@ public class TransactionBeginnerTests
         SetupChain();
 
         var holder = UseRealContextTracker();
-        var subject = _autoMocker.CreateInstance<TransactionBeginner>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionBeginner>();
         await subject.BeginAsync(_writeOptions, TestContext.Current.CancellationToken);
 
         holder.GetContext().AuthToken.Should().BeSameAs(_beginToken);
@@ -118,7 +118,7 @@ public class TransactionBeginnerTests
             .Setup(x => x.Read(It.IsAny<HttpResponseHeaders>())).Returns("shard-99");
 
         var holder = UseRealContextTracker();
-        var subject = _autoMocker.CreateInstance<TransactionBeginner>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionBeginner>();
         await subject.BeginAsync(_writeOptions, TestContext.Current.CancellationToken);
 
         holder.GetContext().ClusterAffinity.Should().Be("shard-99");
@@ -133,7 +133,7 @@ public class TransactionBeginnerTests
             .Setup(x => x.Read(It.IsAny<HttpResponseHeaders>())).Returns((string?)null);
 
         var holder = UseRealContextTracker();
-        var subject = _autoMocker.CreateInstance<TransactionBeginner>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionBeginner>();
         await subject.BeginAsync(_writeOptions, TestContext.Current.CancellationToken);
 
         holder.GetContext().ClusterAffinity.Should().BeNull();
@@ -159,7 +159,7 @@ public class TransactionBeginnerTests
                 },
                 new HttpResponseMessage().Headers));
 
-        var subject = _autoMocker.CreateInstance<TransactionBeginner>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionBeginner>();
         var act = () => subject.BeginAsync(_writeOptions, TestContext.Current.CancellationToken);
 
         await act.Should()
@@ -191,7 +191,7 @@ public class TransactionBeginnerTests
                 },
                 new HttpResponseMessage().Headers));
 
-        var subject = _autoMocker.CreateInstance<TransactionBeginner>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionBeginner>();
         await subject.BeginAsync(_writeOptions, TestContext.Current.CancellationToken);
 
         var body = capturedBody.Should().BeOfType<QueryApiBeginRequest>().Subject;
@@ -224,7 +224,7 @@ public class TransactionBeginnerTests
                 new HttpResponseMessage().Headers));
 
         UseRealContextTracker();
-        var subject = _autoMocker.CreateInstance<TransactionBeginner>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionBeginner>();
         await subject.BeginAsync(_writeOptions, TestContext.Current.CancellationToken);
 
         var body = capturedBody.Should().BeOfType<QueryApiBeginRequest>().Subject;
@@ -238,7 +238,7 @@ public class TransactionBeginnerTests
     {
         SetupChain();
         UseRealContextTracker();
-        var subject = _autoMocker.CreateInstance<TransactionBeginner>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionBeginner>();
 
         await subject.BeginAsync(new TransactionOptions(accessMode, TransactionConfig.Default), TestContext.Current.CancellationToken);
 

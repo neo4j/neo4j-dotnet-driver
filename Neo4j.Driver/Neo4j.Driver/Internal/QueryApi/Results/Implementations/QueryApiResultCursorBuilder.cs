@@ -27,10 +27,10 @@ internal class QueryApiResultCursorBuilder : IQueryApiResultCursorBuilder
 {
     private readonly IJsonValueDecoder _jsonValueDecoder;
     private readonly IQueryApiDatabase _database;
-    private readonly IResultSummaryFactory _summaryFactory;
+    private readonly IQueryApiResultSummaryFactory _summaryFactory;
 
     public QueryApiResultCursorBuilder(
-        IResultSummaryFactory summaryFactory,
+        IQueryApiResultSummaryFactory summaryFactory,
         IJsonValueDecoder jsonValueDecoder,
         IQueryApiDatabase database)
     {

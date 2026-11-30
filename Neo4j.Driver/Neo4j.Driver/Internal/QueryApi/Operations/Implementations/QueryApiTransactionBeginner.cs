@@ -21,7 +21,7 @@ using System.Threading.Tasks;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal class TransactionBeginner : ITransactionBeginner
+internal class QueryApiTransactionBeginner : ITransactionBeginner
 {
     private readonly IQueryApiClusterAffinity _clusterAffinity;
     private readonly ISessionBookmarks _sessionBookmarks;
@@ -32,7 +32,7 @@ internal class TransactionBeginner : ITransactionBeginner
     private readonly IQueryApiRequestBuilder _requestBuilder;
     private readonly ISessionContext _sessionContext;
 
-    public TransactionBeginner(
+    public QueryApiTransactionBeginner(
         IQueryApiRequestBuilder requestBuilder,
         IQueryApiClient client,
         IQueryApiClusterAffinity clusterAffinity,

@@ -20,7 +20,7 @@ using System.Threading.Tasks;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal class TransactionRunner : ITransactionRunner
+internal class QueryApiTransactionRunner : ITransactionRunner
 {
     private readonly IQueryApiClient _client;
     private readonly IQueryApiResultCursorBuilder _cursorBuilder;
@@ -31,7 +31,7 @@ internal class TransactionRunner : ITransactionRunner
     private readonly IQueryApiTransactionContextTracker _txContextTracker;
     private Task _previousRun = Task.CompletedTask;
 
-    public TransactionRunner(
+    public QueryApiTransactionRunner(
         IQueryApiRequestBuilder requestBuilder,
         IQueryApiClient client,
         IQueryApiResultCursorBuilder cursorBuilder,

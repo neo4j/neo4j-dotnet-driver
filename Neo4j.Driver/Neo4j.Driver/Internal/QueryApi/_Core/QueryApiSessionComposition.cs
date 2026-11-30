@@ -43,19 +43,19 @@ internal partial class QueryApiSessionComposition : ISessionScope, ITransactionS
             .Bind<IQueryApiRequestBuilder>().To<QueryApiRequestBuilder>()
             .Bind<IQueryApiRequestHeaderWriter>().To<QueryApiRequestHeaderWriter>()
             .Bind<IQueryApiResultCursorBuilder>().To<QueryApiResultCursorBuilder>()
-            .Bind<IResultSummaryFactory>().To<QueryApiResultSummaryFactory>()
+            .Bind<IQueryApiResultSummaryFactory>().To<QueryApiResultSummaryFactory>()
 
-            .Bind<IAutoCommitRunner>().To<AutoCommitRunner>()
+            .Bind<IAutoCommitRunner>().To<QueryApiAutoCommitRunner>()
             .Bind<ITransactionScope>().To((QueryApiSessionComposition c) => new QueryApiSessionComposition(c))
 
             .Root<IInternalAsyncSession>("Session", kind: RootKinds.Public | RootKinds.Method)
 
             .Bind<IQueryApiTransactionContextTracker>().As(Scoped).To<QueryApiTransactionContextTracker>()
             .Bind<IQueryApiClusterAffinity>().To<QueryApiClusterAffinity>()
-            .Bind<ITransactionBeginner>().To<TransactionBeginner>()
-            .Bind<ITransactionCommitter>().To<TransactionCommitter>()
-            .Bind<ITransactionRollbacker>().To<TransactionRollbacker>()
-            .Bind<ITransactionRunner>().To<TransactionRunner>()
+            .Bind<ITransactionBeginner>().To<QueryApiTransactionBeginner>()
+            .Bind<ITransactionCommitter>().To<QueryApiTransactionCommitter>()
+            .Bind<ITransactionRollbacker>().To<QueryApiTransactionRollbacker>()
+            .Bind<ITransactionRunner>().To<QueryApiTransactionRunner>()
 
             .Root<IScopedTransaction>("Transaction", kind: RootKinds.Public | RootKinds.Method);
     }

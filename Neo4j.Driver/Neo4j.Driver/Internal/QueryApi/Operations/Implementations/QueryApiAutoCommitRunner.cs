@@ -20,7 +20,7 @@ using System.Threading.Tasks;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal class AutoCommitRunner : IAutoCommitRunner
+internal class QueryApiAutoCommitRunner : IAutoCommitRunner
 {
     private readonly ISessionBookmarks _sessionBookmarks;
     private readonly IQueryApiClient _client;
@@ -29,7 +29,7 @@ internal class AutoCommitRunner : IAutoCommitRunner
     private readonly IQueryApiRequestBuilder _requestBuilder;
     private readonly ISessionContext _sessionContext;
 
-    public AutoCommitRunner(
+    public QueryApiAutoCommitRunner(
         IQueryApiRequestBuilder requestBuilder,
         IQueryApiClient client,
         IQueryApiResultCursorBuilder cursorBuilder,

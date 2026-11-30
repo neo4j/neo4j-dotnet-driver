@@ -67,7 +67,7 @@ internal partial class QueryApiDriverComposition : IProtocolAdapter, IQueryApiSh
 
             .Bind<IServerInfo>().Bind<IServerAgentWriter>().As(Singleton).To<QueryApiServerInfo>()
 
-            .Bind<IConnectivityVerifier>().To<ConnectivityVerifier>()
+            .Bind<IConnectivityVerifier>().To<QueryApiConnectivityVerifier>()
             .Bind<IServerDiscovery>().As(Singleton).To<ServerDiscovery>()
             .Bind<IServerCertificateValidator>()
             .To((DriverContext c) => new ServerCertificateValidator(c.Neo4JLogger, c.EncryptionManager.TrustManager))

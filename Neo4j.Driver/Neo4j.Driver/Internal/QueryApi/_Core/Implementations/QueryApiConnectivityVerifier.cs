@@ -24,7 +24,7 @@ using System.Threading.Tasks;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal class ConnectivityVerifier : IConnectivityVerifier
+internal class QueryApiConnectivityVerifier : IConnectivityVerifier
 {
     private readonly IQueryApiFailureReader _failureReader;
     private readonly IQueryApiHttpTransport _httpTransport;
@@ -34,7 +34,7 @@ internal class ConnectivityVerifier : IConnectivityVerifier
     private readonly IServerInfo _serverInfo;
     private readonly IQueryApiUrlBuilder _urlBuilder;
 
-    public ConnectivityVerifier(
+    public QueryApiConnectivityVerifier(
         IQueryApiUrlBuilder urlBuilder,
         IQueryApiHttpTransport httpTransport,
         IQueryApiFailureReader failureReader,

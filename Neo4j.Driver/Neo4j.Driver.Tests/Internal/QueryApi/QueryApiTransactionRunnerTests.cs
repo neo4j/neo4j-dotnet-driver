@@ -36,13 +36,13 @@ namespace Neo4j.Driver.Tests.Internal.QueryApi;
 /// the <c>neo4j-cluster-affinity</c> header forwarded from BEGIN. Spec:
 /// https://neo4j.com/docs/query-api/current/#query-api-run-query-in-transaction
 /// </summary>
-public class TransactionRunnerTests
+public class QueryApiTransactionRunnerTests
 {
     private const string TxId = "tx-1";
 
-    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<TransactionRunner>();
+    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiTransactionRunner>();
 
-    public TransactionRunnerTests()
+    public QueryApiTransactionRunnerTests()
     {
         _autoMocker.GetMock<IQueryApiTransactionContextTracker>()
             .Setup(x => x.GetContext())
@@ -96,7 +96,7 @@ public class TransactionRunnerTests
         SetupRun("RETURN 1", firstResponse.Task, sent);
         SetupRun("RETURN 2", Task.FromResult(Response()), sent);
 
-        var subject = _autoMocker.CreateInstance<TransactionRunner>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionRunner>();
         var first = subject.RunAsync(new Query("RETURN 1"), TestContext.Current.CancellationToken);
         var second = subject.RunAsync(new Query("RETURN 2"), TestContext.Current.CancellationToken);
         var sentBeforeFirstResponse = sent.ToList();
@@ -117,7 +117,7 @@ public class TransactionRunnerTests
         SetupRun("RETURN 1/0", firstResponse.Task, sent);
         SetupRun("RETURN 2", Task.FromResult(Response()), sent);
 
-        var subject = _autoMocker.CreateInstance<TransactionRunner>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionRunner>();
         var first = subject.RunAsync(new Query("RETURN 1/0"), TestContext.Current.CancellationToken);
         var second = subject.RunAsync(new Query("RETURN 2"), TestContext.Current.CancellationToken);
         firstResponse.SetResult(Response(failure));
@@ -142,7 +142,7 @@ public class TransactionRunnerTests
             .Setup(x => x.Build(It.IsAny<QueryApiResultBody>(), null, secondQuery))
             .Returns(expectedCursor);
 
-        var subject = _autoMocker.CreateInstance<TransactionRunner>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionRunner>();
         var first = subject.RunAsync(new Query("RETURN 1"), TestContext.Current.CancellationToken);
         var second = subject.RunAsync(secondQuery, TestContext.Current.CancellationToken);
         var sentBeforeFirstFailed = sent.ToList();
@@ -170,7 +170,7 @@ public class TransactionRunnerTests
             .Setup(x => x.Build(responseBody, null, query))
             .Returns(expectedCursor);
 
-        var subject = _autoMocker.CreateInstance<TransactionRunner>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionRunner>();
         var cursor = await subject.RunAsync(query, TestContext.Current.CancellationToken);
 
         cursor.Should().BeSameAs(expectedCursor);
@@ -189,7 +189,7 @@ public class TransactionRunnerTests
             .Setup(x => x.ExecuteQueryAsync(request, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new ServiceUnavailableException("HTTP 503"));
 
-        var subject = _autoMocker.CreateInstance<TransactionRunner>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionRunner>();
         var act = () => subject.RunAsync(new Query("RETURN 1"), TestContext.Current.CancellationToken);
 
         await act.Should().ThrowAsync<ServiceUnavailableException>();
@@ -209,7 +209,7 @@ public class TransactionRunnerTests
                 It.IsAny<Query>()))
             .Returns(expectedCursor);
 
-        var subject = _autoMocker.CreateInstance<TransactionRunner>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionRunner>();
         var cursor = await subject.RunAsync(new Query("RETURN 1/0 AS n"), TestContext.Current.CancellationToken);
 
         cursor.Should().BeSameAs(expectedCursor);
@@ -232,7 +232,7 @@ public class TransactionRunnerTests
             .Setup(x => x.FailDeferred(It.IsAny<IResponsePipelineError>()))
             .Callback<IResponsePipelineError>(e => lifecycleError = e);
 
-        var subject = _autoMocker.CreateInstance<TransactionRunner>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionRunner>();
         await subject.RunAsync(new Query("RETURN 1/0 AS n"), TestContext.Current.CancellationToken);
 
         cursorError!.Exception.Should().BeSameAs(failure);

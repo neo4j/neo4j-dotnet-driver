@@ -23,7 +23,7 @@ using Neo4j.Driver.Internal.Result;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal class QueryApiResultSummaryFactory : IResultSummaryFactory
+internal class QueryApiResultSummaryFactory : IQueryApiResultSummaryFactory
 {
     private readonly IJsonValueDecoder _jsonValueDecoder;
     private readonly IServerInfo _serverInfo;

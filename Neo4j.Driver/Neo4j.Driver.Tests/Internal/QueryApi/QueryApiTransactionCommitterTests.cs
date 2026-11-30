@@ -32,13 +32,13 @@ namespace Neo4j.Driver.Tests.Internal.QueryApi;
 /// Committing a transaction finalises all statements run within it and returns updated bookmarks. Spec:
 /// https://neo4j.com/docs/query-api/current/#query-api-commit-transaction
 /// </summary>
-public class TransactionCommitterTests
+public class QueryApiTransactionCommitterTests
 {
     private const string TxId = "tx-1";
 
-    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<TransactionCommitter>();
+    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiTransactionCommitter>();
 
-    public TransactionCommitterTests()
+    public QueryApiTransactionCommitterTests()
     {
         _autoMocker.GetMock<IQueryApiTransactionContextTracker>()
             .Setup(x => x.GetContext())
@@ -48,9 +48,9 @@ public class TransactionCommitterTests
             .Returns($"query/v2/tx/{TxId}/commit");
     }
 
-    private void SetupChain(TransactionCommitter.ResponseBody? body = null)
+    private void SetupChain(QueryApiTransactionCommitter.ResponseBody? body = null)
     {
-        body ??= new TransactionCommitter.ResponseBody();
+        body ??= new QueryApiTransactionCommitter.ResponseBody();
         var request = new QueryApiRequest(new HttpRequestMessage(), AuthTokens.None);
 
         _autoMocker.GetMock<IQueryApiRequestBuilder>()
@@ -61,10 +61,10 @@ public class TransactionCommitterTests
             .ReturnsAsync(request);
 
         _autoMocker.GetMock<IQueryApiClient>()
-            .Setup(x => x.ExecuteAsync<TransactionCommitter.ResponseBody>(
+            .Setup(x => x.ExecuteAsync<QueryApiTransactionCommitter.ResponseBody>(
                 request,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new QueryApiResult<TransactionCommitter.ResponseBody>(body, new HttpResponseMessage().Headers));
+            .ReturnsAsync(new QueryApiResult<QueryApiTransactionCommitter.ResponseBody>(body, new HttpResponseMessage().Headers));
     }
 
     private SessionBookmarks UseRealSessionBookmarks()
@@ -78,14 +78,14 @@ public class TransactionCommitterTests
     public async Task CommitAsync_UpdatesSessionBookmarks_WithServerBookmarks()
     {
         // Spec: commit response bookmarks must be applied to the session's tracker for causal chaining
-        SetupChain(new TransactionCommitter.ResponseBody
+        SetupChain(new QueryApiTransactionCommitter.ResponseBody
         {
             Bookmarks = ["neo4j:bookmark:v1:tx300", "neo4j:bookmark:v1:tx301"]
         });
 
         var tracker = UseRealSessionBookmarks();
 
-        var subject = _autoMocker.CreateInstance<TransactionCommitter>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionCommitter>();
         await subject.CommitAsync(TestContext.Current.CancellationToken);
 
         tracker.GetCurrentBookmarks()!.Values.Should().Equal("neo4j:bookmark:v1:tx300", "neo4j:bookmark:v1:tx301");
@@ -99,7 +99,7 @@ public class TransactionCommitterTests
         var tracker = UseRealSessionBookmarks();
         await tracker.UpdateBookmarksAsync(["pre-existing"]);
 
-        var subject = _autoMocker.CreateInstance<TransactionCommitter>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionCommitter>();
         await subject.CommitAsync(TestContext.Current.CancellationToken);
 
         tracker.GetCurrentBookmarks()!.Values.Should().Equal("pre-existing");
@@ -118,12 +118,12 @@ public class TransactionCommitterTests
             .ReturnsAsync(request);
 
         _autoMocker.GetMock<IQueryApiClient>()
-            .Setup(x => x.ExecuteAsync<TransactionCommitter.ResponseBody>(
+            .Setup(x => x.ExecuteAsync<QueryApiTransactionCommitter.ResponseBody>(
                 request,
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(new ServiceUnavailableException("HTTP 503"));
 
-        var subject = _autoMocker.CreateInstance<TransactionCommitter>();
+        var subject = _autoMocker.CreateInstance<QueryApiTransactionCommitter>();
         var act = () => subject.CommitAsync(TestContext.Current.CancellationToken);
 
         await act.Should().ThrowAsync<ServiceUnavailableException>();
