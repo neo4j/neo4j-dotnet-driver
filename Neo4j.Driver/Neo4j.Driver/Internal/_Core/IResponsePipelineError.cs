@@ -15,7 +15,7 @@
 
 using System;
 
-namespace Neo4j.Driver.Internal.MessageHandling;
+namespace Neo4j.Driver.Internal;
 
 internal interface IResponsePipelineError
 {

@@ -13,21 +13,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-using Neo4j.Driver.Internal.Protocol;
 
-namespace Neo4j.Driver.Internal;
+namespace Neo4j.Driver.Internal.Protocol;
 
-internal class MessageFormatFactory : IMessageFormatFactory
+internal interface IMessageFormatFactory
 {
-    private readonly DriverContext _driverContext;
-
-    public MessageFormatFactory(DriverContext driverContext)
-    {
-        _driverContext = driverContext;
-    }
-
-    public MessageFormat CreateMessageFormat(BoltProtocolVersion version)
-    {
-        return new MessageFormat(version, _driverContext);    
-    }
+    MessageFormat CreateMessageFormat(BoltProtocolVersion version);
 }

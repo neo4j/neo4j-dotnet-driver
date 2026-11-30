@@ -20,6 +20,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Neo4j.Driver.Internal.Encryption;
 using Neo4j.Driver.Internal.IO;
+using Neo4j.Driver.Internal.Protocol;
 using Neo4j.Driver.Internal.Services;
 using Neo4j.Driver.Preview.Encryption;
 using Pure.DI;

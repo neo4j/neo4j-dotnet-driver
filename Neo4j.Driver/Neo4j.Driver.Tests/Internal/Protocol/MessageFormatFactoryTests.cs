@@ -18,7 +18,7 @@ using Neo4j.Driver.Internal;
 using Neo4j.Driver.Internal.Protocol;
 using Xunit;
 
-namespace Neo4j.Driver.Tests.Internal.Core;
+namespace Neo4j.Driver.Tests.Internal.Protocol;
 
 public class MessageFormatFactoryTests
 {

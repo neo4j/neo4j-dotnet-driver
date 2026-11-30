@@ -15,7 +15,6 @@
 
 #nullable enable
 
-using Neo4j.Driver.Internal.MessageHandling;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
