@@ -35,18 +35,8 @@ internal class AsyncRetryLogic : IAsyncRetryLogic
     private readonly double _jitterFactor;
 
     private readonly ILogger _logger;
-    private readonly INeo4jLogger _legacyLogger;
     private readonly double _maxRetryTimeMs;
     private readonly double _multiplier;
-
-    internal AsyncRetryLogic(TimeSpan maxRetryTimeout, INeo4jLogger neo4JLogger)
-    {
-        _maxRetryTimeMs = maxRetryTimeout.TotalMilliseconds;
-        _legacyLogger = neo4JLogger;
-        _initialRetryDelayMs = InitialRetryDelayMs;
-        _multiplier = RetryDelayMultiplier;
-        _jitterFactor = RetryDelayJitterFactor;
-    }
 
     public AsyncRetryLogic(TimeSpan maxRetryTimeout, ILogger logger)
     {
@@ -83,7 +73,7 @@ internal class AsyncRetryLogic : IAsyncRetryLogic
                 if (shouldRetry)
                 {
                     delay = TimeSpan.FromMilliseconds(ComputeDelayWithJitter(delayMs));
-                    LogWarn(e, $"Transaction failed and will be retried in {delay} ms.");
+                    _logger.LogWarning(e, "Transaction failed and will be retried in {delay} ms.", delay);
                     await Task.Delay(delay).ConfigureAwait(false); // blocking for this delay
                     delayMs *= _multiplier;
                 }
@@ -95,18 +85,6 @@ internal class AsyncRetryLogic : IAsyncRetryLogic
             $"Failed after retried for {retryCount} times in {_maxRetryTimeMs} ms. " +
             "Make sure that your database is online and retry again.",
             new AggregateException(exceptions));
-    }
-
-    private void LogWarn(Exception e, string message)
-    {
-        if (_logger != null)
-        {
-            _logger.LogWarning(e, message);
-        }
-        else
-        {
-            _legacyLogger?.Warn(e, message);
-        }
     }
 
     private double ComputeDelayWithJitter(double delayMs)
