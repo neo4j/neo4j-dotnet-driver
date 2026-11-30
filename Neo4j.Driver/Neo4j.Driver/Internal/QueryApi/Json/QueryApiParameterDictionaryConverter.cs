@@ -21,9 +21,7 @@ using System.Text.Json.Serialization;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal class QueryApiParameterDictionaryConverter : 
-    JsonConverter<QueryApiParameterDictionary>,
-    IQueryApiJsonConverter
+internal class QueryApiParameterDictionaryConverter : JsonConverter<QueryApiParameterDictionary>
 {
     private readonly IJsonValueEncoder _encoder;
 

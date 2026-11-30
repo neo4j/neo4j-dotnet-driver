@@ -16,6 +16,7 @@
 #nullable enable
 
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 using Pure.DI;
 
 namespace Neo4j.Driver.Internal.QueryApi;
@@ -38,7 +39,7 @@ internal static class QueryApiCommonBindings
             .Bind<IQueryApiWriteCodecSelector>().To<QueryApiWriteCodecSelector>()
             .Bind<IRequiredMediaVersionCalculator>().To<RequiredMediaVersionCalculator>()
 
-            .Bind<IQueryApiJsonConverter>().To<QueryApiParameterDictionaryConverter>()
+            .Bind<JsonConverter<QueryApiParameterDictionary>>().To<QueryApiParameterDictionaryConverter>()
 
             .Bind<IQueryApiTypeCodec>(nameof(QueryApiDateCodec)).To<QueryApiDateCodec>()
             .Bind<IQueryApiTypeCodec>(nameof(QueryApiDurationCodec)).To<QueryApiDurationCodec>()

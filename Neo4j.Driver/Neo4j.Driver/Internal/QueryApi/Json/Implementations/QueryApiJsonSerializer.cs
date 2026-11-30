@@ -16,9 +16,7 @@
 #nullable enable
 
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -36,12 +34,10 @@ internal class QueryApiJsonSerializer : IQueryApiJsonSerializer, IJsonDeserializ
     private readonly ConcurrentDictionary<JsonNamingPolicy, JsonSerializerOptions> _readOptionsByNamingPolicy = new();
 
     public QueryApiJsonSerializer(
-        IEnumerable<IQueryApiJsonConverter> converters,
+        JsonConverter<QueryApiParameterDictionary> parameterConverter,
         IRequiredMediaVersionCalculator versionCalculator)
     {
         _versionCalculator = versionCalculator;
-
-        var converterList = converters.Select(c => c.GetConverter()).ToList();
 
         _writeOptions = new JsonSerializerOptions
         {
@@ -49,10 +45,7 @@ internal class QueryApiJsonSerializer : IQueryApiJsonSerializer, IJsonDeserializ
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         };
 
-        foreach (var converter in converterList)
-        {
-            _writeOptions.Converters.Add(converter);
-        }
+        _writeOptions.Converters.Add(parameterConverter);
     }
 
     public SerializedBody Serialize(IQueryApiRequestBody body)

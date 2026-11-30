@@ -33,25 +33,33 @@ namespace Neo4j.Driver.Tests.Internal.QueryApi;
 /// </summary>
 public class QueryApiJsonSerializerTests
 {
-    private class TestConverter(object? expected) : JsonConverter<object?>, IQueryApiJsonConverter
+    private class StubParameterConverter : JsonConverter<QueryApiParameterDictionary>
     {
-        public override object Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        public override QueryApiParameterDictionary Read(
+            ref Utf8JsonReader reader,
+            Type typeToConvert,
+            JsonSerializerOptions options)
         {
-            return expected!;
+            throw new NotSupportedException();
         }
 
-        public override void Write(Utf8JsonWriter writer, object? value, JsonSerializerOptions options)
+        public override void Write(
+            Utf8JsonWriter writer,
+            QueryApiParameterDictionary value,
+            JsonSerializerOptions options)
         {
-            value.Should().Be(expected);
+            writer.WriteStringValue("written by the stub converter");
         }
     }
 
     private readonly Mock<IRequiredMediaVersionCalculator> _calculator = new();
 
-    private QueryApiJsonSerializer Subject() => new([new TestConverter(0)], _calculator.Object);
+    private QueryApiJsonSerializer Subject() => new(new StubParameterConverter(), _calculator.Object);
 
     private record Body(string Statement, string? AccessMode = null) : IQueryApiRequestBody
     {
+        public QueryApiParameterDictionary? Parameters { get; init; }
+
         public IReadOnlyCollection<object?> ParameterValues { private get; init; } = [];
 
         public IReadOnlyCollection<object?> GetParameterValues() => ParameterValues;
@@ -82,5 +90,15 @@ public class QueryApiJsonSerializerTests
         var result = Subject().Serialize(new Body("RETURN $v") { ParameterValues = values });
 
         result.Version.Should().Be(QueryApiMediaVersion.V1_1);
+    }
+
+    [Fact]
+    public void Serialize_WritesParameterDictionariesWithTheConverter()
+    {
+        var parameters = new QueryApiParameterDictionary(new Dictionary<string, object> { ["a"] = 1 });
+
+        var result = Subject().Serialize(new Body("RETURN $a") { Parameters = parameters });
+
+        result.Json.Should().Be("""{"statement":"RETURN $a","parameters":"written by the stub converter"}""");
     }
 }
