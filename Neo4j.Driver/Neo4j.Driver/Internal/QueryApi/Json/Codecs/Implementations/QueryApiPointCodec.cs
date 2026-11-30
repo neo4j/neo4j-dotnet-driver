@@ -23,7 +23,7 @@ using static Neo4j.Driver.Internal.QueryApi.QueryApiCodecHelper;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal sealed class QueryApiPointCodec : IQueryApiTypeCodec
+internal class QueryApiPointCodec : IQueryApiTypeCodec
 {
     // One coordinate: optional +/-, then Infinity/NaN or a decimal with optional fraction and exponent
     private const string Float = @"[-+]?(?:Infinity|NaN|(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)";

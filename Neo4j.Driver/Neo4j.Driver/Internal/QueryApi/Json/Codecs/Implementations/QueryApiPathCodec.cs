@@ -23,7 +23,7 @@ using Neo4j.Driver.Internal.Types;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal sealed class QueryApiPathCodec : IQueryApiTypeCodec
+internal class QueryApiPathCodec : IQueryApiTypeCodec
 {
     public bool CanRead(string typeName)
     {

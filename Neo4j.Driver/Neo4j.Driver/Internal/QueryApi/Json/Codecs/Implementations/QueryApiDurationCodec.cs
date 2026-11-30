@@ -24,7 +24,7 @@ using static Neo4j.Driver.Internal.QueryApi.QueryApiTemporalCodecHelper;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal sealed class QueryApiDurationCodec : IQueryApiTypeCodec
+internal class QueryApiDurationCodec : IQueryApiTypeCodec
 {
     private const long NanosPerSecond = 1_000_000_000;
 

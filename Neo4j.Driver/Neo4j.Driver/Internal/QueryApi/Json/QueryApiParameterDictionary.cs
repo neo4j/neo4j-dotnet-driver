@@ -21,7 +21,7 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal sealed class QueryApiParameterDictionary(IDictionary<string, object> parameters)
+internal class QueryApiParameterDictionary(IDictionary<string, object> parameters)
     : IReadOnlyDictionary<string, object>
 {
     public int Count => parameters.Count;

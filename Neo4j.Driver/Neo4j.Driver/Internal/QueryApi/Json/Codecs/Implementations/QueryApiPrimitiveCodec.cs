@@ -24,7 +24,7 @@ using static Neo4j.Driver.Internal.QueryApi.QueryApiCodecHelper;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal sealed class QueryApiPrimitiveCodec : IQueryApiTypeCodec
+internal class QueryApiPrimitiveCodec : IQueryApiTypeCodec
 {
     private static readonly HashSet<string> ReadableTypes =
         ["Null", "Boolean", "Integer", "Float", "String", "Base64", "Unsupported"];

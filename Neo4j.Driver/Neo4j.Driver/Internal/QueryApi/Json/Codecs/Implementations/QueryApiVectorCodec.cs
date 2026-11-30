@@ -24,7 +24,7 @@ using static Neo4j.Driver.Internal.QueryApi.QueryApiCodecHelper;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal sealed class QueryApiVectorCodec : IQueryApiTypeCodec
+internal class QueryApiVectorCodec : IQueryApiTypeCodec
 {
     private static readonly JsonSerializerOptions CamelCaseOptions = new()
     {

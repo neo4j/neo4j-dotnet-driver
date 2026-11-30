@@ -23,7 +23,7 @@ using static Neo4j.Driver.Internal.QueryApi.QueryApiTemporalCodecHelper;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal sealed class QueryApiLocalTimeCodec : IQueryApiTypeCodec
+internal class QueryApiLocalTimeCodec : IQueryApiTypeCodec
 {
     private static readonly Regex LocalTimeRegex =
         new("^" + TimePattern + "$", RegexOptions.Compiled);

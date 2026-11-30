@@ -40,7 +40,7 @@ internal abstract class VectorType
     }
 }
 
-internal sealed class VectorType<T>(string wireName, string? numberFormat) : VectorType
+internal class VectorType<T>(string wireName, string? numberFormat) : VectorType
     where T : struct, IParsable<T>
 {
     public override Type ElementType => typeof(T);

@@ -15,25 +15,10 @@
 
 #nullable enable
 
-using System;
-
 namespace Neo4j.Driver.Internal.QueryApi;
 
 internal enum QueryApiMediaVersion
 {
     V1_0,
     V1_1
-}
-
-internal static class QueryApiMediaVersionExtensions
-{
-    public static string ToMediaTypeString(this QueryApiMediaVersion version)
-    {
-        return version switch
-        {
-            QueryApiMediaVersion.V1_0 => "application/vnd.neo4j.query",
-            QueryApiMediaVersion.V1_1 => "application/vnd.neo4j.query.v1.1",
-            _ => throw new ArgumentOutOfRangeException(nameof(version), version, null)
-        };
-    }
 }

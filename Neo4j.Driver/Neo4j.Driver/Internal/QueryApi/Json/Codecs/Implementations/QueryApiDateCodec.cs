@@ -23,7 +23,7 @@ using static Neo4j.Driver.Internal.QueryApi.QueryApiTemporalCodecHelper;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal sealed class QueryApiDateCodec : IQueryApiTypeCodec
+internal class QueryApiDateCodec : IQueryApiTypeCodec
 {
     private static readonly Regex DateRegex =
         new("^" + DatePattern + "$", RegexOptions.Compiled);

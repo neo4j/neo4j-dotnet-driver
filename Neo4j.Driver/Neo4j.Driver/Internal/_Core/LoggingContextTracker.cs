@@ -65,7 +65,7 @@ internal class LoggingContextTracker : ILoggingContextTracker
         });
     }
 
-    private sealed class ContextHandle(Action remove) : IDisposable
+    private class ContextHandle(Action remove) : IDisposable
     {
         public void Dispose() => remove();
     }

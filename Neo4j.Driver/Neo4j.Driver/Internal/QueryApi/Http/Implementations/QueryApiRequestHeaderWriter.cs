@@ -15,6 +15,7 @@
 
 #nullable enable
 
+using System;
 using System.Net.Http;
 using System.Net.Http.Headers;
 
@@ -24,11 +25,21 @@ internal class QueryApiRequestHeaderWriter : IQueryApiRequestHeaderWriter
 {
     public void ApplyMediaType(HttpRequestMessage request, QueryApiMediaVersion version)
     {
-        var mediaType = version.ToMediaTypeString();
-        
+        var mediaType = ToMediaType(version);
+
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(mediaType));
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json", 0.9));
 
         request.Content?.Headers.ContentType = new MediaTypeHeaderValue(mediaType);
+    }
+
+    private static string ToMediaType(QueryApiMediaVersion version)
+    {
+        return version switch
+        {
+            QueryApiMediaVersion.V1_0 => "application/vnd.neo4j.query",
+            QueryApiMediaVersion.V1_1 => "application/vnd.neo4j.query.v1.1",
+            _ => throw new ArgumentOutOfRangeException(nameof(version), version, null)
+        };
     }
 }
