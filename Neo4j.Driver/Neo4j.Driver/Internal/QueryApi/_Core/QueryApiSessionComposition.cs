@@ -36,7 +36,8 @@ internal partial class QueryApiSessionComposition : ISessionScope, ITransactionS
 
             .Bind<DriverContext>().To((SessionConfig c) => c.DriverContext)
             .Bind<IAuthTokenManager>().To((DriverContext c) => c.AuthTokenManager)
-            .Bind<ISessionContext>().As(Singleton).To<QueryApiSessionContext>()
+            .Bind<ISessionContext>().As(Singleton).To<SessionContext>()
+            .Bind<IQueryApiDatabase>().To<QueryApiDatabase>()
             .Bind<IBookmarkTracker>().As(Singleton).To<BookmarkTracker>()
 
             .Bind<TransactionConfigBuilder>()

@@ -27,18 +27,18 @@ internal class QueryApiRequestBuilder : IQueryApiRequestBuilder
     private readonly IEnumerable<IHttpRequestEnricher> _requestEnrichers;
     private readonly IQueryApiJsonSerializer _jsonSerializer;
     private readonly IQueryApiRequestHeaderWriter _headerWriter;
-    private readonly ISessionContext _sessionContext;
+    private readonly IQueryApiDatabase _database;
     private readonly IQueryApiUrlBuilder _urlBuilder;
 
     public QueryApiRequestBuilder(
         IQueryApiUrlBuilder urlBuilder,
-        ISessionContext sessionContext,
+        IQueryApiDatabase database,
         IEnumerable<IHttpRequestEnricher> requestEnrichers,
         IQueryApiJsonSerializer jsonSerializer,
         IQueryApiRequestHeaderWriter headerWriter)
     {
         _urlBuilder = urlBuilder;
-        _sessionContext = sessionContext;
+        _database = database;
         _requestEnrichers = requestEnrichers;
         _jsonSerializer = jsonSerializer;
         _headerWriter = headerWriter;
@@ -63,7 +63,7 @@ internal class QueryApiRequestBuilder : IQueryApiRequestBuilder
         IQueryApiRequestBody? body,
         CancellationToken cancellationToken)
     {
-        var request = new HttpRequestMessage(method, _urlBuilder.Build($"db/{_sessionContext.Database}/{path}"));
+        var request = new HttpRequestMessage(method, _urlBuilder.Build($"db/{_database.GetName()}/{path}"));
         foreach (var enricher in _requestEnrichers)
         {
             await enricher.Enrich(request, cancellationToken).ConfigureAwait(false);

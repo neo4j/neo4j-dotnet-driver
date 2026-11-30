@@ -35,7 +35,7 @@ public class QueryApiResultCursorBuilderTests
     private static readonly IQueryApiResultCursorBuilder Builder = new QueryApiResultCursorBuilder(
         Mock.Of<IResultSummaryFactory>(),
         new JsonValueDecoder([]),
-        Mock.Of<ISessionContext>(ctx => ctx.Database == "neo4j"));
+        Mock.Of<IQueryApiDatabase>(db => db.GetName() == "neo4j"));
 
     /// <summary>Builds a response with a single row and single column, then fetches that record.</summary>
     private static async Task<IRecord> FetchSingle(object? value)
@@ -102,7 +102,7 @@ public class QueryApiResultCursorBuilderTests
         var builder = new QueryApiResultCursorBuilder(
             factory.Object,
             new JsonValueDecoder([]),
-            Mock.Of<ISessionContext>(ctx => ctx.Database == "neo4j"));
+            Mock.Of<IQueryApiDatabase>(db => db.GetName() == "neo4j"));
 
         var cursor = builder.Build(body, null, AnyQuery);
         var consumed = await cursor.ConsumeAsync();

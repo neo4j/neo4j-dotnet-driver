@@ -26,7 +26,7 @@ namespace Neo4j.Driver.Internal;
 /// </summary>
 internal interface ISessionContext
 {
-    string Database { get; }
+    string? Database { get; }
     string? ImpersonatedUser { get; }
     AccessMode AccessMode { get; }
 

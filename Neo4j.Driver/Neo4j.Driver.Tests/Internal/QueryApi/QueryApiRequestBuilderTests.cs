@@ -46,8 +46,8 @@ public class QueryApiRequestBuilderTests
     {
         _autoMocker.Use<IEnumerable<IHttpRequestEnricher>>(Array.Empty<IHttpRequestEnricher>());
 
-        _autoMocker.GetMock<ISessionContext>()
-            .SetupGet(x => x.Database)
+        _autoMocker.GetMock<IQueryApiDatabase>()
+            .Setup(x => x.GetName())
             .Returns("neo4j");
 
         _autoMocker.GetMock<IQueryApiJsonSerializer>()
@@ -86,10 +86,10 @@ public class QueryApiRequestBuilderTests
     }
 
     [Fact]
-    public async Task PostAsync_BuildsUrl_UsingDatabaseFromSessionContext()
+    public async Task PostAsync_BuildsUrl_UsingTheQueryApiDatabaseName()
     {
-        _autoMocker.GetMock<ISessionContext>()
-            .SetupGet(x => x.Database)
+        _autoMocker.GetMock<IQueryApiDatabase>()
+            .Setup(x => x.GetName())
             .Returns("mydb");
 
         _autoMocker.GetMock<IQueryApiUrlBuilder>()

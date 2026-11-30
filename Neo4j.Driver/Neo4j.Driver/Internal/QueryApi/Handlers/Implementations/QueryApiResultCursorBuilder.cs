@@ -27,17 +27,17 @@ namespace Neo4j.Driver.Internal.QueryApi;
 internal class QueryApiResultCursorBuilder : IQueryApiResultCursorBuilder
 {
     private readonly IJsonValueDecoder _jsonValueDecoder;
-    private readonly ISessionContext _sessionContext;
+    private readonly IQueryApiDatabase _database;
     private readonly IResultSummaryFactory _summaryFactory;
 
     public QueryApiResultCursorBuilder(
         IResultSummaryFactory summaryFactory,
         IJsonValueDecoder jsonValueDecoder,
-        ISessionContext sessionContext)
+        IQueryApiDatabase database)
     {
         _summaryFactory = summaryFactory;
         _jsonValueDecoder = jsonValueDecoder;
-        _sessionContext = sessionContext;
+        _database = database;
     }
 
     public IResultCursor Build(QueryApiResultBody body, IResponsePipelineError? pendingError, Query query)
@@ -60,7 +60,7 @@ internal class QueryApiResultCursorBuilder : IQueryApiResultCursorBuilder
                 row.Select(_jsonValueDecoder.Decode).ToArray()!))
             .ToList();
 
-        var summary = _summaryFactory.Create(query, _sessionContext.Database, body);
+        var summary = _summaryFactory.Create(query, _database.GetName(), body);
         return new QueryApiResultCursor(records, header, summary, pendingError);
     }
 }
