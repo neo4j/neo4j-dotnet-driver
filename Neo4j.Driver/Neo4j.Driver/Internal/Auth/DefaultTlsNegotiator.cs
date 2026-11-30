@@ -19,7 +19,7 @@ using System.Net.Security;
 
 namespace Neo4j.Driver.Internal.Auth;
 
-internal sealed class DefaultTlsNegotiator : ITlsNegotiator
+internal class DefaultTlsNegotiator : ITlsNegotiator
 {
     private readonly IServerCertificateValidator _validator;
 

@@ -20,10 +20,6 @@ using System.Threading.Tasks;
 
 namespace Neo4j.Driver.Internal;
 
-/// <summary>
-/// A transaction whose per-transaction state lives in a DI scope: the owning factory begins it,
-/// and disposes the scope when <see cref="IAsyncNotifyingDisposable.Disposed"/> fires.
-/// </summary>
 internal interface IScopedTransaction : IInternalAsyncTransaction, IAsyncNotifyingDisposable
 {
     Task BeginAsync(TransactionOptions options, CancellationToken cancellationToken = default);

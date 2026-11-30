@@ -20,9 +20,6 @@ using Neo4j.Driver.Internal.Routing;
 
 namespace Neo4j.Driver.Internal;
 
-/// <summary>
-/// Implemented by protocol adapters that support routing tables.
-/// </summary>
 internal interface IRoutingSupported
 {
     IRoutingTable GetRoutingTable(string database);

@@ -43,7 +43,10 @@ internal class QueryApiProtocolAdapter : IQueryApiProtocolAdapter
             : _sessionFactory.CreateSession(config, telemetryEnabled);
     }
 
-    public Task<bool> SupportsMultiDbAsync() => Task.FromResult(true);
+    public Task<bool> SupportsMultiDbAsync()
+    {
+        return Task.FromResult(true);
+    }
     
     public Task<IServerInfo> VerifyConnectivityAndGetInfoAsync()
     {

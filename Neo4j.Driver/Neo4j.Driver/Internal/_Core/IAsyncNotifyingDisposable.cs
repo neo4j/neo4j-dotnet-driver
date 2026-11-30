@@ -22,7 +22,6 @@ namespace Neo4j.Driver.Internal;
 
 internal delegate Task AsyncEventHandler(object? sender, EventArgs e);
 
-// allows subscribers to be notified when the object is disposed
 internal interface IAsyncNotifyingDisposable : IAsyncDisposable
 {
     event AsyncEventHandler? Disposed;

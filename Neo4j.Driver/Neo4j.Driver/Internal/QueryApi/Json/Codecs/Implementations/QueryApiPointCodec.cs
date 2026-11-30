@@ -25,10 +25,10 @@ namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class QueryApiPointCodec : IQueryApiTypeCodec
 {
-    // One coordinate: optional +/-, then Infinity/NaN or a decimal with optional fraction and exponent
+    // one signed coordinate: decimal, Infinity or NaN
     private const string Float = @"[-+]?(?:Infinity|NaN|(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)";
 
-    // SRID=<int>;POINT (<x> <y>) or SRID=<int>;POINT Z (<x> <y> <z>); z optional, whitespace lenient
+    // SRID=<int>;POINT (<x> <y>) with an optional Z and third coordinate
     private static readonly Regex PointRegex = new(
         $@"^SRID=(?<srid>\d+);\s*POINT(?:\s+Z)?\s*\(" +
         $@"\s*(?<x>{Float})\s+(?<y>{Float})(?:\s+(?<z>{Float}))?\s*\)$",

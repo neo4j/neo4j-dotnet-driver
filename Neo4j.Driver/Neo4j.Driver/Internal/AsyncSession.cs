@@ -26,7 +26,6 @@ namespace Neo4j.Driver.Internal;
 
 internal partial class AsyncSession : AsyncQueryRunner, IInternalAsyncSession
 {
-    // satisfies IInternalAsyncSession, not used here
     public event AsyncEventHandler Disposed;
 
     private readonly IBookmarkManager _bookmarkManager;

@@ -21,9 +21,6 @@ using System.Linq;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-// The single source of truth for one vector element type: its .NET type, the Typed-JSON wire
-// `coordinatesType` name, the numeric format for its coordinate strings (null = default integer
-// format), and how to parse coordinates back into a typed Vector.
 internal abstract class VectorType
 {
     public abstract Type ElementType { get; }

@@ -24,9 +24,6 @@ namespace Neo4j.Driver.Internal.QueryApi;
 
 internal interface IJsonDeserializer
 {
-    ValueTask<T?> DeserializeAsync<T>(Stream utf8Json, CancellationToken cancellationToken = default) 
-        => DeserializeAsync<T>(utf8Json, null, cancellationToken);
-
     ValueTask<T?> DeserializeAsync<T>(
         Stream utf8Json,
         JsonNamingPolicy? namingPolicy,
@@ -34,8 +31,6 @@ internal interface IJsonDeserializer
 
     ValueTask<T?> DeserializeAsync<T>(string json, CancellationToken cancellationToken = default);
 
-    T MapObject<T>(JsonElement json) => MapObject<T>(json, null);
-    
     T MapObject<T>(
         JsonElement json,
         JsonNamingPolicy? namingPolicy);

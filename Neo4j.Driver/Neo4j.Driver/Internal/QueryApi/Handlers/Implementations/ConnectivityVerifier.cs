@@ -24,11 +24,6 @@ using System.Threading.Tasks;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-/// <summary>
-/// Verifies connectivity by hitting the Neo4j discovery endpoint (<c>GET /</c>) and confirming that the response
-/// advertises both the Query API endpoint and the server version. Spec: https://neo4j.com/docs/http-api/current/discovery/
-/// Decision: always hit discovery even when the driver is warm; do not run a dummy query.
-/// </summary>
 internal class ConnectivityVerifier : IConnectivityVerifier
 {
     private readonly IQueryApiFailureReader _failureReader;

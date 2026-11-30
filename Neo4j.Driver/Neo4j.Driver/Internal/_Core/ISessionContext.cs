@@ -20,26 +20,14 @@ using System.Threading.Tasks;
 
 namespace Neo4j.Driver.Internal;
 
-/// <summary>
-/// Provides session-scoped state and services to protocol handlers.
-/// Not protocol-specific — intended to be used by both Query API and Bolt stacks.
-/// </summary>
 internal interface ISessionContext
 {
     string? Database { get; }
     string? ImpersonatedUser { get; }
     AccessMode AccessMode { get; }
 
-    /// <summary>
-    /// Returns a valid auth token for the current session. The implementation handles
-    /// expiry, refresh, and per-session overrides transparently.
-    /// </summary>
     ValueTask<IAuthToken> GetAuthTokenAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Notifies the auth provider that a security exception was thrown using the given token.
-    /// Returns <c>true</c> if the token has been refreshed and the request should be retried.
-    /// </summary>
     ValueTask<bool> HandleSecurityExceptionAsync(
         IAuthToken token,
         SecurityException exception,

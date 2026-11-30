@@ -17,10 +17,6 @@
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-/// <summary>
-/// Records the server agent learned from the discovery endpoint against the driver's
-/// <see cref="IServerInfo"/>.
-/// </summary>
 internal interface IServerAgentWriter
 {
     void UpdateAgent(string agent);

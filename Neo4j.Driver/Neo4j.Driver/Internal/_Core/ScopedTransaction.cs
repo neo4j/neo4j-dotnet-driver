@@ -104,13 +104,20 @@ internal class ScopedTransaction : IScopedTransaction
         await SendRollbackAsync().ConfigureAwait(false);
     }
 
-    public Task<IResultCursor> RunAsync(string query) => RunAsync(new Query(query));
+    public Task<IResultCursor> RunAsync(string query)
+    {
+        return RunAsync(new Query(query));
+    }
 
-    public Task<IResultCursor> RunAsync(string query, object parameters) =>
-        RunAsync(new Query(query, parameters));
+    public Task<IResultCursor> RunAsync(string query, object parameters)
+    {
+        return RunAsync(new Query(query, parameters));
+    }
 
-    public Task<IResultCursor> RunAsync(string query, IDictionary<string, object> parameters) =>
-        RunAsync(new Query(query, parameters));
+    public Task<IResultCursor> RunAsync(string query, IDictionary<string, object> parameters)
+    {
+        return RunAsync(new Query(query, parameters));
+    }
 
     public Task<IResultCursor> RunAsync(Query query)
     {

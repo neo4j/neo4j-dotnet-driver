@@ -19,10 +19,6 @@ using System;
 
 namespace Neo4j.Driver.Internal;
 
-/// <summary>
-/// The URI the driver was created with. A narrow role over <see cref="DriverContext"/>, so that
-/// consumers needing only the address do not depend on the whole driver context.
-/// </summary>
 internal interface IDriverUri
 {
     Uri InitialUri { get; }

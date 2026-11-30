@@ -17,10 +17,6 @@
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-/// <summary>
-/// Carries the server-side transaction ID and the optional cluster-affinity header value that Aura instances
-/// require on all subsequent requests within a transaction.
-/// </summary>
 internal record QueryApiTransactionContext(string TxId, string? ClusterAffinity, IAuthToken AuthToken)
 {
     public override string ToString()

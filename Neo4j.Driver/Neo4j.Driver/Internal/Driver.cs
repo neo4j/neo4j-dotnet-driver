@@ -197,7 +197,7 @@ internal sealed class Driver : IInternalDriver
         }
     }
 
-    //Non-public facing api. Used for testing with testkit only
+    //Non public facing api. Used for testing with testkit only
     public IRoutingTable GetRoutingTable(string database)
     {
         if (_server is IRoutingSupported rs)

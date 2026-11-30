@@ -19,9 +19,6 @@ using System.Threading.Tasks;
 
 namespace Neo4j.Driver.Internal;
 
-/// <summary>
-/// Implemented by protocol adapters that support re-authentication.
-/// </summary>
 internal interface IReauthSupported
 {
     Task<bool> SupportsReAuthAsync();

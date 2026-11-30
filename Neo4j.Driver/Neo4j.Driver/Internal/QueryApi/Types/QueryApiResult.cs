@@ -19,12 +19,5 @@ using System.Net.Http.Headers;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-/// <summary>
-/// The result of a <see cref="IQueryApiClient.ExecuteAsync{TBody}"/> call.
-/// <para>
-/// <see cref="ResponseHeaders"/> is captured before the <see cref="System.Net.Http.HttpResponseMessage"/> is
-/// disposed — header objects survive disposal and are safe to hold.
-/// </para>
-/// </summary>
 internal record QueryApiResult<TBody>(TBody Body, HttpResponseHeaders ResponseHeaders)
     where TBody : QueryApiResponse;

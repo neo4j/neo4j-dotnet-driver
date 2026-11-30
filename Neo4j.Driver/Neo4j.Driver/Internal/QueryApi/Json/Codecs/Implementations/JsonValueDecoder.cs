@@ -42,15 +42,23 @@ internal class JsonValueDecoder : IJsonValueDecoder
             JsonValueKind.Array => jsonElement.EnumerateArray().Select(Decode).ToList(),
             JsonValueKind.Object => ConvertObject(jsonElement),
 
-            // the cast to object is necessary to force the return type of the ternary expression to be `object` -
-            // otherwise, the compiler will use double, potentially losing precision for large integers
-            JsonValueKind.Number => jsonElement.TryGetInt64(out var l) ? (object)l : jsonElement.GetDouble(),
+            JsonValueKind.Number => DecodeNumber(jsonElement),
 
             _ => throw new ArgumentOutOfRangeException(
                 nameof(jsonElement),
                 jsonElement.ValueKind,
                 "Unexpected JSON value kind.")
         };
+    }
+
+    private static object DecodeNumber(JsonElement jsonElement)
+    {
+        if (jsonElement.TryGetInt64(out var integer))
+        {
+            return integer;
+        }
+
+        return jsonElement.GetDouble();
     }
 
     private object? ConvertObject(JsonElement jsonElement)

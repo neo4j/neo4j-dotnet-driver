@@ -269,7 +269,10 @@ internal class ScopedSession : IInternalAsyncSession
         }
     }
 
-    public Task CloseAsync() => DisposeAsync().AsTask();
+    public Task CloseAsync()
+    {
+        return DisposeAsync().AsTask();
+    }
 
     public async ValueTask DisposeAsync()
     {
@@ -347,16 +350,22 @@ internal class ScopedSession : IInternalAsyncSession
         }
         catch
         {
-            try
-            {
-                await tx.RollbackIfOpenAsync().ConfigureAwait(false);
-            }
-            catch
-            {
-                /* best-effort; don't mask the original error */
-            }
-
+            await RollbackIgnoringFailureAsync(tx).ConfigureAwait(false);
             throw;
+        }
+    }
+
+    private static async Task RollbackIgnoringFailureAsync(IInternalAsyncTransaction tx)
+    {
+        try
+        {
+            if (tx.IsOpen)
+            {
+                await tx.RollbackAsync().ConfigureAwait(false);
+            }
+        }
+        catch
+        {
         }
     }
 }
