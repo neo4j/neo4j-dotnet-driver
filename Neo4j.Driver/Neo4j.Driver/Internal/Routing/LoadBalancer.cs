@@ -50,7 +50,10 @@ internal class LoadBalancer : IConnectionProvider, IErrorHandler, IClusterConnec
             DriverContext);
 
         _neo4JLogger = driverContext.Neo4JLogger;
-        _initialServerAddressProvider = new InitialServerAddressProvider(parsedUri, driverContext.Config.Resolver);
+        _initialServerAddressProvider = new InitialServerAddressProvider(
+            parsedUri,
+            driverContext.Config.Resolver,
+            driverContext);
         _routingTableManager = new RoutingTableManager(
             _initialServerAddressProvider,
             this,

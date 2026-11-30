@@ -66,13 +66,11 @@ internal sealed class SocketConnection : IConnection
         AuthTokenManager = context.AuthTokenManager;
         _protocolFactory = BoltProtocolFactory.Default;
 
-        if (context.RoutingContext != null)
+        if (context.RoutingContext != null && context.IsResolvedAddress(uri))
         {
             if (!uri.Host.Equals(HostFromRoutingAddress(), StringComparison.OrdinalIgnoreCase))
             {
-                var authority = uri.IsDefaultPort
-                    ? $"{uri.Host}:{Neo4jUri.DefaultBoltPort}"
-                    : $"{uri.Host}:{uri.Port}";
+                var authority = Neo4jUri.RoutingAddress(uri);
 
                 _routingContext = new Dictionary<string, string>(context.RoutingContext)
                 {

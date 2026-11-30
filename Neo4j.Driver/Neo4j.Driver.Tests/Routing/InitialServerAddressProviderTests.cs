@@ -14,6 +14,7 @@
 // limitations under the License.
 
 using System;
+using System.Linq;
 using FluentAssertions;
 using Neo4j.Driver.Internal;
 using Neo4j.Driver.Internal.Routing;
@@ -30,7 +31,8 @@ public class InitialServerAddressProviderTests
         // The resolved port (7687) must be used — not the driver URI's port.
         var initUri = new Uri("neo4j://example.com:9999");
         var resolver = new ListAddressResolver(ServerAddress.From("localhost", 7687));
-        var provider = new InitialServerAddressProvider(initUri, resolver);
+        var context = new DriverContext(initUri, AuthTokenManagers.None, new Config());
+        var provider = new InitialServerAddressProvider(initUri, resolver, context);
 
         var uris = provider.Get();
 
@@ -43,11 +45,26 @@ public class InitialServerAddressProviderTests
     {
         var initUri = new Uri("neo4j://example.com:9999");
         var resolver = new ListAddressResolver(ServerAddress.From("localhost", 7687));
-        var provider = new InitialServerAddressProvider(initUri, resolver);
+        var context = new DriverContext(initUri, AuthTokenManagers.None, new Config());
+        var provider = new InitialServerAddressProvider(initUri, resolver, context);
 
         var uris = provider.Get();
 
         uris.Should().ContainSingle()
             .Which.Host.Should().Be("localhost", because: "the resolver specified localhost");
+    }
+
+    [Fact]
+    public void ShouldRecordResolvedAddressesOnTheDriverContext()
+    {
+        var initUri = new Uri("neo4j://example.com:9999");
+        var resolver = new ListAddressResolver(ServerAddress.From("localhost", 7687));
+        var context = new DriverContext(initUri, AuthTokenManagers.None, new Config());
+        var provider = new InitialServerAddressProvider(initUri, resolver, context);
+
+        var uris = provider.Get();
+
+        var recorded = uris.All(context.IsResolvedAddress);
+        recorded.Should().BeTrue(because: "connections to resolved addresses advertise the address they connect to");
     }
 }

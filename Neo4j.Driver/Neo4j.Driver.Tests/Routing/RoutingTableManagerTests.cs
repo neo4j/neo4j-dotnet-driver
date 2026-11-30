@@ -51,7 +51,10 @@ public static class RoutingTableManagerTests
     {
         if (addressProvider == null)
         {
-            addressProvider = new InitialServerAddressProvider(InitialUri, new PassThroughServerAddressResolver());
+            addressProvider = new InitialServerAddressProvider(
+                InitialUri,
+                new PassThroughServerAddressResolver(),
+                new DriverContext(InitialUri, AuthTokenManagers.None, new Config()));
         }
 
         if (discovery == null)
