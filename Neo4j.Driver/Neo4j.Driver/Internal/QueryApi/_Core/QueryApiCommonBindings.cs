@@ -28,15 +28,8 @@ internal static class QueryApiCommonBindings
     private static void Setup()
     {
         DI.Setup(Name, CompositionKind.Internal)
-            .Bind<IQueryApiAuthTokenSource>().To<QueryApiAuthTokenSource>()
-            .Bind<IQueryApiAuthHeaderWriter>().To<QueryApiAuthHeaderWriter>()
-            .Bind<IQueryApiClient>().To<QueryApiClient>()
             .Bind<IQueryApiFailureReader>().To<QueryApiFailureReader>()
-            .Bind<IQueryApiRequestBuilder>().To<QueryApiRequestBuilder>()
-            .Bind<IQueryApiRequestHeaderWriter>().To<QueryApiRequestHeaderWriter>()
             .Bind<IQueryApiUrlBuilder>().To<QueryApiUrlBuilder>()
-            .Bind<IQueryApiResultCursorBuilder>().To<QueryApiResultCursorBuilder>()
-            .Bind<IResultSummaryFactory>().To<QueryApiResultSummaryFactory>()
 
             .Bind<IBase64Encoder>().Bind<IBase64Decoder>().To<Base64Codec>()
             .Bind<IJsonValueDecoder>().To<JsonValueDecoder>()

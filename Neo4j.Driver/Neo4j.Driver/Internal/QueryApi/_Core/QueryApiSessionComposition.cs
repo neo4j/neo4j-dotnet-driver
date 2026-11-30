@@ -37,6 +37,13 @@ internal partial class QueryApiSessionComposition : ISessionScope, ITransactionS
             .Arg<IQueryApiSharedDriverServices>("driver")
 
             .Bind<IQueryApiDatabase>().To<QueryApiDatabase>()
+            .Bind<IQueryApiAuthTokenSource>().To<QueryApiAuthTokenSource>()
+            .Bind<IQueryApiAuthHeaderWriter>().To<QueryApiAuthHeaderWriter>()
+            .Bind<IQueryApiClient>().To<QueryApiClient>()
+            .Bind<IQueryApiRequestBuilder>().To<QueryApiRequestBuilder>()
+            .Bind<IQueryApiRequestHeaderWriter>().To<QueryApiRequestHeaderWriter>()
+            .Bind<IQueryApiResultCursorBuilder>().To<QueryApiResultCursorBuilder>()
+            .Bind<IResultSummaryFactory>().To<QueryApiResultSummaryFactory>()
 
             .Bind<IAutoCommitRunner>().To<AutoCommitRunner>()
             .Bind<ITransactionScope>().To((QueryApiSessionComposition c) => new QueryApiSessionComposition(c))
