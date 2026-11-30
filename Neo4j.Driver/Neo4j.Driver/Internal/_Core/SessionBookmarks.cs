@@ -20,13 +20,13 @@ using System.Threading.Tasks;
 
 namespace Neo4j.Driver.Internal;
 
-internal class BookmarkTracker : IBookmarkTracker
+internal class SessionBookmarks : ISessionBookmarks
 {
     private readonly IBookmarkManager? _bookmarkManager;
     private Bookmarks? _currentBookmarks;
     private string[] _initialBookmarks = [];
 
-    public BookmarkTracker(SessionConfig config)
+    public SessionBookmarks(SessionConfig config)
     {
         _bookmarkManager = config.BookmarkManager;
         if (config.Bookmarks != null)

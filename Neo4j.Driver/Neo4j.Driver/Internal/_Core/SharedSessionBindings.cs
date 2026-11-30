@@ -33,7 +33,7 @@ internal static class SharedSessionBindings
             .Bind<IAsyncRetryLogic>().To((Config config, ILogger logger) => new AsyncRetryLogic(config.MaxTransactionRetryTime, logger))
             .Bind<ISessionContext>().As(Singleton).To<SessionContext>()
             .Bind<ISecurityExceptionNotifier>().To<SecurityExceptionNotifier>()
-            .Bind<IBookmarkTracker>().As(Singleton).To<BookmarkTracker>()
+            .Bind<ISessionBookmarks>().As(Singleton).To<SessionBookmarks>()
             .Bind<TransactionConfigBuilder>()
             .To((Config c) => new TransactionConfigBuilder(c.Neo4JLogger, new TransactionConfig()))
             .Bind<ITransactionFactory>().To<TransactionFactory>()

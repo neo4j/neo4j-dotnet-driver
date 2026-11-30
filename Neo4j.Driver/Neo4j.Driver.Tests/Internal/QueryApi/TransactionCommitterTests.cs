@@ -64,15 +64,15 @@ public class TransactionCommitterTests
             .ReturnsAsync(new QueryApiResult<TransactionCommitter.ResponseBody>(body, new HttpResponseMessage().Headers));
     }
 
-    private BookmarkTracker UseRealBookmarkTracker()
+    private SessionBookmarks UseRealSessionBookmarks()
     {
-        var tracker = new BookmarkTracker(SessionConfig.Builder.Build());
-        _autoMocker.Use<IBookmarkTracker>(tracker);
+        var tracker = new SessionBookmarks(SessionConfig.Builder.Build());
+        _autoMocker.Use<ISessionBookmarks>(tracker);
         return tracker;
     }
 
     [Fact]
-    public async Task CommitAsync_UpdatesBookmarkTracker_WithServerBookmarks()
+    public async Task CommitAsync_UpdatesSessionBookmarks_WithServerBookmarks()
     {
         // Spec: commit response bookmarks must be applied to the session's tracker for causal chaining
         SetupChain(new TransactionCommitter.ResponseBody
@@ -80,7 +80,7 @@ public class TransactionCommitterTests
             Bookmarks = ["neo4j:bookmark:v1:tx300", "neo4j:bookmark:v1:tx301"]
         });
 
-        var tracker = UseRealBookmarkTracker();
+        var tracker = UseRealSessionBookmarks();
 
         var subject = _autoMocker.CreateInstance<TransactionCommitter>();
         await subject.CommitAsync(TestContext.Current.CancellationToken);
@@ -93,7 +93,7 @@ public class TransactionCommitterTests
     {
         SetupChain();
 
-        var tracker = UseRealBookmarkTracker();
+        var tracker = UseRealSessionBookmarks();
         await tracker.UpdateBookmarksAsync(["pre-existing"]);
 
         var subject = _autoMocker.CreateInstance<TransactionCommitter>();

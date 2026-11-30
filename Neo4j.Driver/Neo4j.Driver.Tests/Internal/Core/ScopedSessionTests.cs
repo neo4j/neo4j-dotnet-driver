@@ -37,7 +37,7 @@ public class ScopedSessionTests
     public ScopedSessionTests()
     {
         _autoMocker.Use(SessionConfig.Builder.Build());
-        _autoMocker.Use<IBookmarkTracker>(new BookmarkTracker(SessionConfig.Builder.Build()));
+        _autoMocker.Use<ISessionBookmarks>(new SessionBookmarks(SessionConfig.Builder.Build()));
         _autoMocker.Use<Func<TransactionConfigBuilder>>(
             () => new TransactionConfigBuilder(Mock.Of<INeo4jLogger>(), new TransactionConfig()));
     }

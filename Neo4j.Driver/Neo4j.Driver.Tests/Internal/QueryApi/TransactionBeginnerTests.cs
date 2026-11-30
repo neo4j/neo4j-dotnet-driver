@@ -40,14 +40,14 @@ namespace Neo4j.Driver.Tests.Internal.QueryApi;
 public class TransactionBeginnerTests
 {
     private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<TransactionBeginner>();
-    private readonly BookmarkTracker _bookmarkTracker = new(SessionConfig.Builder.Build());
+    private readonly SessionBookmarks _sessionBookmarks = new(SessionConfig.Builder.Build());
     private readonly TransactionOptions _writeOptions = new(AccessMode.Write, TransactionConfig.Default);
     private readonly IAuthToken _beginToken = AuthTokens.Bearer("begin-token");
     private IQueryApiRequestBody? _capturedBody;
 
     public TransactionBeginnerTests()
     {
-        _autoMocker.Use<IBookmarkTracker>(_bookmarkTracker);
+        _autoMocker.Use<ISessionBookmarks>(_sessionBookmarks);
     }
 
     private void SetupChain(string txId = "tx-1", HttpResponseHeaders? headers = null)
@@ -174,7 +174,7 @@ public class TransactionBeginnerTests
     public async Task BeginAsync_IncludesCurrentBookmarks_FromTracker_InRequest()
     {
         // Spec: current session bookmarks must be forwarded in the request for causal consistency
-        await _bookmarkTracker.UpdateBookmarksAsync(["session-bookmark"]);
+        await _sessionBookmarks.UpdateBookmarksAsync(["session-bookmark"]);
         UseRealContextTracker();
 
         object? capturedBody = null;

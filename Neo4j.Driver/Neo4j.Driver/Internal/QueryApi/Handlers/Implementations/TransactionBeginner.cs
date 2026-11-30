@@ -27,7 +27,7 @@ namespace Neo4j.Driver.Internal.QueryApi;
 internal class TransactionBeginner : ITransactionBeginner
 {
     private readonly IClusterAffinityExtractor _affinityExtractor;
-    private readonly IBookmarkTracker _bookmarkTracker;
+    private readonly ISessionBookmarks _sessionBookmarks;
     private readonly IQueryApiClient _client;
     private readonly IQueryApiTransactionContextTracker _contextTracker;
     private readonly ILogger _logger;
@@ -39,7 +39,7 @@ internal class TransactionBeginner : ITransactionBeginner
         IQueryApiClient client,
         IClusterAffinityExtractor affinityExtractor,
         ISessionContext sessionContext,
-        IBookmarkTracker bookmarkTracker,
+        ISessionBookmarks sessionBookmarks,
         IQueryApiTransactionContextTracker contextTracker,
         ILogger logger)
     {
@@ -47,14 +47,14 @@ internal class TransactionBeginner : ITransactionBeginner
         _client = client;
         _affinityExtractor = affinityExtractor;
         _sessionContext = sessionContext;
-        _bookmarkTracker = bookmarkTracker;
+        _sessionBookmarks = sessionBookmarks;
         _contextTracker = contextTracker;
         _logger = logger;
     }
 
     public async Task BeginAsync(TransactionOptions options, CancellationToken cancellationToken = default)
     {
-        var bookmarks = await _bookmarkTracker.GetBookmarksToSendAsync(cancellationToken).ConfigureAwait(false);
+        var bookmarks = await _sessionBookmarks.GetBookmarksToSendAsync(cancellationToken).ConfigureAwait(false);
         _logger.LogDebug("Beginning transaction with {bookmarkCount} bookmark(s)", bookmarks.Length);
 
         using var request = await BuildRequestAsync(bookmarks, options, cancellationToken).ConfigureAwait(false);

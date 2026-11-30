@@ -24,7 +24,7 @@ namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class AutoCommitRunner : IAutoCommitRunner
 {
-    private readonly IBookmarkTracker _bookmarkTracker;
+    private readonly ISessionBookmarks _sessionBookmarks;
     private readonly IQueryApiClient _client;
     private readonly IQueryApiResultCursorBuilder _cursorBuilder;
     private readonly ILogger _logger;
@@ -36,14 +36,14 @@ internal class AutoCommitRunner : IAutoCommitRunner
         IQueryApiClient client,
         IQueryApiResultCursorBuilder cursorBuilder,
         ISessionContext sessionContext,
-        IBookmarkTracker bookmarkTracker,
+        ISessionBookmarks sessionBookmarks,
         ILogger logger)
     {
         _requestBuilder = requestBuilder;
         _client = client;
         _cursorBuilder = cursorBuilder;
         _sessionContext = sessionContext;
-        _bookmarkTracker = bookmarkTracker;
+        _sessionBookmarks = sessionBookmarks;
         _logger = logger;
     }
 
@@ -54,14 +54,14 @@ internal class AutoCommitRunner : IAutoCommitRunner
     {
         _logger.LogDebug("Auto-commit: {query}", query.Text);
 
-        var bookmarks = await _bookmarkTracker.GetBookmarksToSendAsync(cancellationToken).ConfigureAwait(false);
+        var bookmarks = await _sessionBookmarks.GetBookmarksToSendAsync(cancellationToken).ConfigureAwait(false);
         using var request = await BuildRequestAsync(query, config, bookmarks, cancellationToken).ConfigureAwait(false);
         var result = await _client.ExecuteQueryAsync(request, cancellationToken).ConfigureAwait(false);
 
         var body = result.Body;
         if (result.Failure is null)
         {
-            await _bookmarkTracker.UpdateBookmarksAsync(body.Bookmarks ?? [], cancellationToken).ConfigureAwait(false);
+            await _sessionBookmarks.UpdateBookmarksAsync(body.Bookmarks ?? [], cancellationToken).ConfigureAwait(false);
         }
 
         _logger.LogDebug(

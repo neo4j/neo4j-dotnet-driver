@@ -38,7 +38,7 @@ public class TransactionAuthTokenTests
 
     public TransactionAuthTokenTests()
     {
-        _autoMocker.Use<IBookmarkTracker>(new BookmarkTracker(SessionConfig.Builder.Build()));
+        _autoMocker.Use<ISessionBookmarks>(new SessionBookmarks(SessionConfig.Builder.Build()));
         _autoMocker.Use<IQueryApiTransactionContextTracker>(
             new QueryApiTransactionContextTracker(new LoggingContextTracker()));
 

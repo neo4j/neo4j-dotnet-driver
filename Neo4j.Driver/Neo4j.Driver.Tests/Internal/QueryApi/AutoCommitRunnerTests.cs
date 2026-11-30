@@ -36,11 +36,11 @@ namespace Neo4j.Driver.Tests.Internal.QueryApi;
 public class AutoCommitRunnerTests
 {
     private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<AutoCommitRunner>();
-    private readonly BookmarkTracker _bookmarkTracker = new(SessionConfig.Builder.Build());
+    private readonly SessionBookmarks _sessionBookmarks = new(SessionConfig.Builder.Build());
 
     public AutoCommitRunnerTests()
     {
-        _autoMocker.Use<IBookmarkTracker>(_bookmarkTracker);
+        _autoMocker.Use<ISessionBookmarks>(_sessionBookmarks);
     }
 
     private void SetupChain(QueryApiResultBody? body = null, Neo4jException? failure = null)
@@ -88,7 +88,7 @@ public class AutoCommitRunnerTests
     }
 
     [Fact]
-    public async Task RunAsync_UpdatesBookmarkTracker_WithServerBookmarks()
+    public async Task RunAsync_UpdatesSessionBookmarks_WithServerBookmarks()
     {
         // Spec: auto-commit response bookmarks must be applied to the session's tracker for causal chaining
         SetupChain(new QueryApiResultBody { Bookmarks = ["neo4j:bookmark:v1:tx55"] });
@@ -99,14 +99,14 @@ public class AutoCommitRunnerTests
         var subject = _autoMocker.CreateInstance<AutoCommitRunner>();
         await subject.RunAsync(new Query("RETURN 1"), TransactionConfig.Default, TestContext.Current.CancellationToken);
 
-        _bookmarkTracker.GetCurrentBookmarks()!.Values.Should().Equal("neo4j:bookmark:v1:tx55");
+        _sessionBookmarks.GetCurrentBookmarks()!.Values.Should().Equal("neo4j:bookmark:v1:tx55");
     }
 
     [Fact]
     public async Task RunAsync_IncludesCurrentBookmarks_FromTracker_InRequest()
     {
         // Spec: current session bookmarks must be forwarded in the request for causal consistency
-        await _bookmarkTracker.UpdateBookmarksAsync(["existing-bookmark"]);
+        await _sessionBookmarks.UpdateBookmarksAsync(["existing-bookmark"]);
 
         object? capturedBody = null;
         var request = new HttpRequestMessage();
@@ -248,7 +248,7 @@ public class AutoCommitRunnerTests
     [Fact]
     public async Task RunAsync_KeepsTheSessionsBookmarks_WhenTheRunFailed()
     {
-        await _bookmarkTracker.UpdateBookmarksAsync(["neo4j:bookmark:v1:tx54"]);
+        await _sessionBookmarks.UpdateBookmarksAsync(["neo4j:bookmark:v1:tx54"]);
         var failure = new ClientException("Neo.ClientError.Statement.SyntaxError", "Invalid input");
         SetupChain(
             new QueryApiResultBody
@@ -263,7 +263,7 @@ public class AutoCommitRunnerTests
 
         await subject.RunAsync(new Query("Invalid"), TransactionConfig.Default, TestContext.Current.CancellationToken);
 
-        _bookmarkTracker.GetCurrentBookmarks()!.Values.Should().Equal("neo4j:bookmark:v1:tx54");
+        _sessionBookmarks.GetCurrentBookmarks()!.Values.Should().Equal("neo4j:bookmark:v1:tx54");
     }
 
     private async Task<AutoCommitRunner.RequestBody> RunWithAsync(TransactionConfig config, Query? query = null)

@@ -24,7 +24,7 @@ namespace Neo4j.Driver.Internal;
 internal class ScopedSession : IInternalAsyncSession
 {
     private readonly IAutoCommitRunner _autoCommitRunner;
-    private readonly IBookmarkTracker _bookmarkTracker;
+    private readonly ISessionBookmarks _sessionBookmarks;
     private readonly Func<TransactionConfigBuilder> _configBuilderFactory;
     private readonly ILogger _logger;
     private readonly IAsyncRetryLogic _retryLogic;
@@ -39,7 +39,7 @@ internal class ScopedSession : IInternalAsyncSession
         IAutoCommitRunner autoCommitRunner,
         ITransactionFactory transactionFactory,
         IAsyncRetryLogic retryLogic,
-        IBookmarkTracker bookmarkTracker,
+        ISessionBookmarks sessionBookmarks,
         Func<TransactionConfigBuilder> configBuilderFactory,
         ILogger logger)
     {
@@ -47,12 +47,12 @@ internal class ScopedSession : IInternalAsyncSession
         _autoCommitRunner = autoCommitRunner;
         _transactionFactory = transactionFactory;
         _retryLogic = retryLogic;
-        _bookmarkTracker = bookmarkTracker;
+        _sessionBookmarks = sessionBookmarks;
         _configBuilderFactory = configBuilderFactory;
         _logger = logger;
     }
 
-    public Bookmarks? LastBookmarks => _bookmarkTracker.GetCurrentBookmarks();
+    public Bookmarks? LastBookmarks => _sessionBookmarks.GetCurrentBookmarks();
 
     public SessionConfig SessionConfig { get; }
 

@@ -25,7 +25,7 @@ using Xunit;
 
 namespace Neo4j.Driver.Tests.Internal.Core;
 
-public class BookmarkTrackerTests
+public class SessionBookmarksTests
 {
     private const string Initial = "neo4j:bookmark:v1:initial";
     private const string FromManager = "neo4j:bookmark:v1:manager";
@@ -33,27 +33,27 @@ public class BookmarkTrackerTests
 
     private readonly Mock<IBookmarkManager> _bookmarkManager = new();
 
-    public BookmarkTrackerTests()
+    public SessionBookmarksTests()
     {
         _bookmarkManager
             .Setup(x => x.GetBookmarksAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync([FromManager]);
     }
 
-    private BookmarkTracker TrackerWithBookmarkManager()
+    private SessionBookmarks TrackerWithBookmarkManager()
     {
         var config = SessionConfig.Builder
             .WithBookmarks(Bookmarks.From(Initial))
             .WithBookmarkManager(_bookmarkManager.Object)
             .Build();
 
-        return new BookmarkTracker(config);
+        return new SessionBookmarks(config);
     }
 
     [Fact]
     public void GetCurrentBookmarks_ReturnsNull_WhenTheSessionHasNoBookmarksYet()
     {
-        var subject = new BookmarkTracker(SessionConfig.Builder.Build());
+        var subject = new SessionBookmarks(SessionConfig.Builder.Build());
 
         var bookmarks = subject.GetCurrentBookmarks();
 
@@ -63,7 +63,7 @@ public class BookmarkTrackerTests
     [Fact]
     public void GetCurrentBookmarks_ReturnsEmpty_WhenTheSessionWasGivenAnEmptyList()
     {
-        var subject = new BookmarkTracker(SessionConfig.Builder.WithBookmarks().Build());
+        var subject = new SessionBookmarks(SessionConfig.Builder.WithBookmarks().Build());
 
         var bookmarks = subject.GetCurrentBookmarks();
 
@@ -73,7 +73,7 @@ public class BookmarkTrackerTests
     [Fact]
     public async Task UpdateBookmarksAsync_KeepsThePreviousBookmarks_WhenTheUpdateHasNone()
     {
-        var subject = new BookmarkTracker(SessionConfig.Builder.Build());
+        var subject = new SessionBookmarks(SessionConfig.Builder.Build());
         await subject.UpdateBookmarksAsync(["neo4j:bookmark:v1:tx1"], TestContext.Current.CancellationToken);
 
         await subject.UpdateBookmarksAsync([], TestContext.Current.CancellationToken);
@@ -85,7 +85,7 @@ public class BookmarkTrackerTests
     [Fact]
     public async Task UpdateBookmarksAsync_LeavesNoBookmarks_WhenTheUpdateHasNoneAndThereWereNone()
     {
-        var subject = new BookmarkTracker(SessionConfig.Builder.Build());
+        var subject = new SessionBookmarks(SessionConfig.Builder.Build());
 
         await subject.UpdateBookmarksAsync([], TestContext.Current.CancellationToken);
         var bookmarks = subject.GetCurrentBookmarks();
@@ -96,7 +96,7 @@ public class BookmarkTrackerTests
     [Fact]
     public async Task GetBookmarksToSendAsync_WithoutABookmarkManager_ReturnsTheCurrentBookmarks()
     {
-        var subject = new BookmarkTracker(SessionConfig.Builder.WithBookmarks(Bookmarks.From(Initial)).Build());
+        var subject = new SessionBookmarks(SessionConfig.Builder.WithBookmarks(Bookmarks.From(Initial)).Build());
 
         var bookmarks = await subject.GetBookmarksToSendAsync(TestContext.Current.CancellationToken);
 

@@ -20,7 +20,7 @@ using System.Threading.Tasks;
 
 namespace Neo4j.Driver.Internal;
 
-internal interface IBookmarkTracker
+internal interface ISessionBookmarks
 {
     Bookmarks? GetCurrentBookmarks();
     Task<string[]> GetBookmarksToSendAsync(CancellationToken cancellationToken = default);

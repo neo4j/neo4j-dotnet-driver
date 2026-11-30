@@ -22,7 +22,7 @@ namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class TransactionCommitter : ITransactionCommitter
 {
-    private readonly IBookmarkTracker _bookmarkTracker;
+    private readonly ISessionBookmarks _sessionBookmarks;
     private readonly IQueryApiClient _client;
     private readonly ILogger _logger;
     private readonly IQueryApiRequestBuilder _requestBuilder;
@@ -32,13 +32,13 @@ internal class TransactionCommitter : ITransactionCommitter
         IQueryApiRequestBuilder requestBuilder,
         IQueryApiClient client,
         IQueryApiTransactionContextTracker txContextTracker,
-        IBookmarkTracker bookmarkTracker,
+        ISessionBookmarks sessionBookmarks,
         ILogger logger)
     {
         _requestBuilder = requestBuilder;
         _client = client;
         _txContextTracker = txContextTracker;
-        _bookmarkTracker = bookmarkTracker;
+        _sessionBookmarks = sessionBookmarks;
         _logger = logger;
     }
 
@@ -52,7 +52,7 @@ internal class TransactionCommitter : ITransactionCommitter
         var result = await _client.ExecuteAsync<ResponseBody>(request, cancellationToken).ConfigureAwait(false);
 
         var bookmarks = result.Body.Bookmarks ?? [];
-        await _bookmarkTracker.UpdateBookmarksAsync(bookmarks, cancellationToken).ConfigureAwait(false);
+        await _sessionBookmarks.UpdateBookmarksAsync(bookmarks, cancellationToken).ConfigureAwait(false);
 
         var len = bookmarks.Length;
         _logger.LogDebug("Committed transaction" + (len == 0 ? "" : $" and got {len} bookmarks"));
