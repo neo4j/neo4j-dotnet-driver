@@ -29,13 +29,11 @@ internal class QueryApiPrimitiveCodec : IQueryApiTypeCodec
     private static readonly HashSet<string> ReadableTypes =
         ["Null", "Boolean", "Integer", "Float", "String", "Base64", "Unsupported"];
 
-    private readonly IBase64Encoder _encoder;
-    private readonly IBase64Decoder _decoder;
+    private readonly IBase64Codec _base64Codec;
 
-    public QueryApiPrimitiveCodec(IBase64Encoder encoder, IBase64Decoder decoder)
+    public QueryApiPrimitiveCodec(IBase64Codec base64Codec)
     {
-        _encoder = encoder;
-        _decoder = decoder;
+        _base64Codec = base64Codec;
     }
 
     public bool CanRead(string typeName) => ReadableTypes.Contains(typeName);
@@ -52,7 +50,7 @@ internal class QueryApiPrimitiveCodec : IQueryApiTypeCodec
             "Integer" => long.Parse(value.GetString()!, CultureInfo.InvariantCulture),
             "Float" => ParseFloat(value.GetString()!),
             "String" => value.GetString(),
-            "Base64" => _decoder.Decode(value.GetString()!),
+            "Base64" => _base64Codec.Decode(value.GetString()!),
             "Unsupported" => new UnsupportedType("Unsupported", 0, 0, value.GetString()!),
             _ => throw new NotSupportedException($"Unsupported Neo4j type: {typeName}")
         };
@@ -79,7 +77,7 @@ internal class QueryApiPrimitiveCodec : IQueryApiTypeCodec
             float f => CreateTypedEnvelope("Float", JsonValue.Create(FormatFloat(f))),
             long or int or short or sbyte => CreateTypedEnvelope("Integer", JsonValue.Create(FormatInteger(value))),
             string s => CreateTypedEnvelope("String", JsonValue.Create(s)),
-            byte[] bytes => CreateTypedEnvelope("Base64", JsonValue.Create(_encoder.Encode(bytes))),
+            byte[] bytes => CreateTypedEnvelope("Base64", JsonValue.Create(_base64Codec.Encode(bytes))),
             _ => throw new InvalidOperationException($"Unsupported type: {value.GetType().Name}")
         };
     }

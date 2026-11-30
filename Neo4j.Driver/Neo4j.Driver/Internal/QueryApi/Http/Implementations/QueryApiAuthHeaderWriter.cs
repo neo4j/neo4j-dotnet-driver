@@ -18,17 +18,18 @@
 using System;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Text;
 using Neo4j.Driver.Internal.Auth;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class QueryApiAuthHeaderWriter : IQueryApiAuthHeaderWriter
 {
-    private readonly IBase64Encoder _encoder;
+    private readonly IBase64Codec _base64Codec;
 
-    public QueryApiAuthHeaderWriter(IBase64Encoder encoder)
+    public QueryApiAuthHeaderWriter(IBase64Codec base64Codec)
     {
-        _encoder = encoder;
+        _base64Codec = base64Codec;
     }
 
     public void Apply(HttpRequestMessage request, IAuthToken token)
@@ -59,9 +60,13 @@ internal class QueryApiAuthHeaderWriter : IQueryApiAuthHeaderWriter
                 "the Query API cannot distinguish it from the credentials separator.");
         }
 
-        return authToken.Realm is null
-            ? new AuthenticationHeaderValue("Basic", _encoder.Encode($"{principal}:{credentials}"))
-            : throw new NotSupportedException("Basic auth realm is not supported by the Query API.");
+        if (authToken.Realm is not null)
+        {
+            throw new NotSupportedException("Basic auth realm is not supported by the Query API.");
+        }
+
+        var credentialBytes = Encoding.UTF8.GetBytes($"{principal}:{credentials}");
+        return new AuthenticationHeaderValue("Basic", _base64Codec.Encode(credentialBytes));
     }
 
     private AuthenticationHeaderValue BuildBearerHeader(AuthToken authToken)

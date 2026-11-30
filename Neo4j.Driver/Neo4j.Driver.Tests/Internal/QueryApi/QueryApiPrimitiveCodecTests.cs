@@ -20,6 +20,7 @@ using System.Text.Json;
 using FluentAssertions;
 using Moq;
 using Moq.AutoMock;
+using Neo4j.Driver.Internal;
 using Neo4j.Driver.Internal.QueryApi;
 using Neo4j.Driver.Tests.Internal.Core;
 using Xunit;
@@ -59,7 +60,7 @@ public class QueryApiPrimitiveCodecTests
     {
         var bytes = new byte[] { 1, 2, 3 };
 
-        _autoMocker.GetMock<IBase64Encoder>()
+        _autoMocker.GetMock<IBase64Codec>()
             .Setup(e => e.Encode(bytes))
             .Returns("AQID");
 
@@ -94,7 +95,7 @@ public class QueryApiPrimitiveCodecTests
     {
         var bytes = new byte[] { 1, 2, 3 };
 
-        _autoMocker.GetMock<IBase64Decoder>()
+        _autoMocker.GetMock<IBase64Codec>()
             .Setup(d => d.Decode("AQID"))
             .Returns(bytes);
 

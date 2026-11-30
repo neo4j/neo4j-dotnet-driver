@@ -32,7 +32,7 @@ internal static class QueryApiCommonBindings
             .Bind<IQueryApiFailureReader>().To<QueryApiFailureReader>()
             .Bind<IQueryApiUrlBuilder>().To<QueryApiUrlBuilder>()
 
-            .Bind<IBase64Encoder>().Bind<IBase64Decoder>().To<Base64Codec>()
+            .Bind<IBase64Codec>().To<Base64Codec>()
             .Bind<IJsonValueDecoder>().To<JsonValueDecoder>()
             .Bind<IJsonValueEncoder>().To<JsonValueEncoder>()
             .Bind<IQueryApiJsonSerializer>().Bind<IJsonDeserializer>().To<QueryApiJsonSerializer>()

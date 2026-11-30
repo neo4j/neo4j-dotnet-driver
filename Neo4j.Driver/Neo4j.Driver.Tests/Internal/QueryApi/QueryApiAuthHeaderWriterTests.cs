@@ -16,9 +16,13 @@
 #nullable enable
 
 using System;
+using System.Linq;
 using System.Net.Http;
+using System.Text;
 using FluentAssertions;
+using Moq;
 using Moq.AutoMock;
+using Neo4j.Driver.Internal;
 using Neo4j.Driver.Internal.QueryApi;
 using Neo4j.Driver.Tests.Internal.Core;
 using Xunit;
@@ -33,8 +37,8 @@ public class QueryApiAuthHeaderWriterTests
     public void Apply_SetsBasicAuthorizationHeader_UsingEncoder()
     {
         var request = new HttpRequestMessage();
-        _autoMocker.GetMock<IBase64Encoder>()
-            .Setup(e => e.Encode("alice:s3cret"))
+        _autoMocker.GetMock<IBase64Codec>()
+            .Setup(c => c.Encode(It.Is<byte[]>(b => b.SequenceEqual(Encoding.UTF8.GetBytes("alice:s3cret")))))
             .Returns("encoded");
         var subject = _autoMocker.CreateInstance<QueryApiAuthHeaderWriter>();
 
