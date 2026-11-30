@@ -66,4 +66,34 @@ public class QueryApiUrlBuilderTests
         url.Host.Should().Be("aura.example.com");
         url.Port.Should().Be(443);
     }
+
+    [Fact]
+    public void BeginPath_IsTheTransactionCollection()
+    {
+        var subject = new QueryApiUrlBuilder(TestDriverContext.With(uri: new Uri("https://localhost:7474")));
+
+        var path = subject.BeginPath();
+
+        path.Should().Be("query/v2/tx");
+    }
+
+    [Fact]
+    public void TransactionPath_AppendsTheTransactionId()
+    {
+        var subject = new QueryApiUrlBuilder(TestDriverContext.With(uri: new Uri("https://localhost:7474")));
+
+        var path = subject.TransactionPath("tx-1");
+
+        path.Should().Be("query/v2/tx/tx-1");
+    }
+
+    [Fact]
+    public void CommitPath_AppendsCommitToTheTransactionPath()
+    {
+        var subject = new QueryApiUrlBuilder(TestDriverContext.With(uri: new Uri("https://localhost:7474")));
+
+        var path = subject.CommitPath("tx-1");
+
+        path.Should().Be("query/v2/tx/tx-1/commit");
+    }
 }

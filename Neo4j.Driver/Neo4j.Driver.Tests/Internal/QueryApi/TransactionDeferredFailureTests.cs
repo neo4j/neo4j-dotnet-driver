@@ -45,7 +45,7 @@ public class TransactionDeferredFailureTests
         _autoMocker.Use<ITransactionLifecycle>(new TransactionLifecycle());
 
         _autoMocker.GetMock<IQueryApiTransactionContextTracker>()
-            .SetupGet(x => x.Context)
+            .Setup(x => x.GetContext())
             .Returns(new QueryApiTransactionContext(TxId, null, AuthTokens.None));
 
         _autoMocker.GetMock<IQueryApiRequestBuilder>()

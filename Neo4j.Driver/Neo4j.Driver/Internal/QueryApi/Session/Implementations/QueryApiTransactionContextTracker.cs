@@ -16,6 +16,7 @@
 #nullable enable
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
@@ -30,11 +31,22 @@ internal class QueryApiTransactionContextTracker : IQueryApiTransactionContextTr
         _logContextTracker = logContextTracker;
     }
 
-    public QueryApiTransactionContext? Context { get; private set; }
+    private QueryApiTransactionContext? _context;
+
+    public QueryApiTransactionContext GetContext()
+    {
+        return _context ?? throw new InvalidOperationException("No transaction has begun.");
+    }
+
+    public bool TryGetContext([NotNullWhen(true)] out QueryApiTransactionContext? context)
+    {
+        context = _context;
+        return context is not null;
+    }
 
     public void Set(QueryApiTransactionContext context)
     {
-        Context = context;
+        _context = context;
         _loggingContext = _logContextTracker.Add("transaction", context);
     }
 

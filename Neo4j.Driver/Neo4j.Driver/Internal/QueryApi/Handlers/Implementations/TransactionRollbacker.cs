@@ -24,6 +24,7 @@ internal class TransactionRollbacker : ITransactionRollbacker
 {
     private readonly IQueryApiClient _client;
     private readonly ILogger _logger;
+    private readonly IQueryApiUrlBuilder _urlBuilder;
     private readonly IQueryApiRequestBuilder _requestBuilder;
     private readonly IQueryApiTransactionContextTracker _txContextTracker;
 
@@ -31,18 +32,21 @@ internal class TransactionRollbacker : ITransactionRollbacker
         IQueryApiRequestBuilder requestBuilder,
         IQueryApiClient client,
         IQueryApiTransactionContextTracker txContextTracker,
+        IQueryApiUrlBuilder urlBuilder,
         ILogger logger)
     {
         _requestBuilder = requestBuilder;
         _client = client;
         _txContextTracker = txContextTracker;
+        _urlBuilder = urlBuilder;
         _logger = logger;
     }
 
     public async Task RollbackAsync(CancellationToken cancellationToken = default)
     {
-        _logger.LogDebug("Rolling back transaction {txId}", _txContextTracker.Context!.TxId);
-        using var request = await _requestBuilder.DeleteAsync($"query/v2/tx/{_txContextTracker.Context!.TxId}", cancellationToken).ConfigureAwait(false);
+        var txId = _txContextTracker.GetContext().TxId;
+        _logger.LogDebug("Rolling back transaction {txId}", txId);
+        using var request = await _requestBuilder.DeleteAsync(_urlBuilder.TransactionPath(txId), cancellationToken).ConfigureAwait(false);
         await _client.ExecuteAsync(request, cancellationToken).ConfigureAwait(false);
     }
 }

@@ -21,6 +21,8 @@ namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class QueryApiUrlBuilder : IQueryApiUrlBuilder
 {
+    private const string TransactionsPath = "query/v2/tx";
+
     private readonly string _base;
 
     public QueryApiUrlBuilder(IDriverUri driver)
@@ -32,5 +34,20 @@ internal class QueryApiUrlBuilder : IQueryApiUrlBuilder
     {
         var subPath = path.TrimStart('/');
         return new Uri($"{_base}/{subPath}");
+    }
+
+    public string BeginPath()
+    {
+        return TransactionsPath;
+    }
+
+    public string TransactionPath(string txId)
+    {
+        return $"{TransactionsPath}/{txId}";
+    }
+
+    public string CommitPath(string txId)
+    {
+        return $"{TransactionPath(txId)}/commit";
     }
 }

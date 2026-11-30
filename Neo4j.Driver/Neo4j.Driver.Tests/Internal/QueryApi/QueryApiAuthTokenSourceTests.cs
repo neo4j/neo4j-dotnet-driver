@@ -51,9 +51,9 @@ public class QueryApiAuthTokenSourceTests
     public async Task GetAuthTokenAsync_ReturnsTheTransactionsPinnedToken_InsteadOfTheSessions()
     {
         var pinned = AuthTokens.Bearer("pinned");
-        _autoMocker.GetMock<IQueryApiTransactionContextTracker>()
-            .SetupGet(t => t.Context)
-            .Returns(new QueryApiTransactionContext("tx-1", null, pinned));
+        var tracker = new QueryApiTransactionContextTracker(new LoggingContextTracker());
+        tracker.Set(new QueryApiTransactionContext("tx-1", null, pinned));
+        _autoMocker.Use<IQueryApiTransactionContextTracker>(tracker);
         var subject = _autoMocker.CreateInstance<QueryApiAuthTokenSource>();
 
         var token = await subject.GetAuthTokenAsync(TestContext.Current.CancellationToken);

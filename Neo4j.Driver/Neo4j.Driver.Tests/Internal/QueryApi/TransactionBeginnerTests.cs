@@ -94,8 +94,7 @@ public class TransactionBeginnerTests
         var subject = _autoMocker.CreateInstance<TransactionBeginner>();
         await subject.BeginAsync(_writeOptions, TestContext.Current.CancellationToken);
 
-        holder.Context.Should().NotBeNull();
-        holder.Context!.TxId.Should().Be("tx-abc-123");
+        holder.GetContext().TxId.Should().Be("tx-abc-123");
     }
 
     [Fact]
@@ -107,7 +106,7 @@ public class TransactionBeginnerTests
         var subject = _autoMocker.CreateInstance<TransactionBeginner>();
         await subject.BeginAsync(_writeOptions, TestContext.Current.CancellationToken);
 
-        holder.Context!.AuthToken.Should().BeSameAs(_beginToken);
+        holder.GetContext().AuthToken.Should().BeSameAs(_beginToken);
     }
 
     [Fact]
@@ -122,7 +121,7 @@ public class TransactionBeginnerTests
         var subject = _autoMocker.CreateInstance<TransactionBeginner>();
         await subject.BeginAsync(_writeOptions, TestContext.Current.CancellationToken);
 
-        holder.Context!.ClusterAffinity.Should().Be("shard-99");
+        holder.GetContext().ClusterAffinity.Should().Be("shard-99");
     }
 
     [Fact]
@@ -137,7 +136,7 @@ public class TransactionBeginnerTests
         var subject = _autoMocker.CreateInstance<TransactionBeginner>();
         await subject.BeginAsync(_writeOptions, TestContext.Current.CancellationToken);
 
-        holder.Context!.ClusterAffinity.Should().BeNull();
+        holder.GetContext().ClusterAffinity.Should().BeNull();
     }
 
     [Fact]

@@ -34,8 +34,8 @@ internal class QueryApiAuthTokenSource : IQueryApiAuthTokenSource
 
     public ValueTask<IAuthToken> GetAuthTokenAsync(CancellationToken cancellationToken = default)
     {
-        return _contextTracker.Context?.AuthToken is { } pinned
-            ? ValueTask.FromResult(pinned)
+        return _contextTracker.TryGetContext(out var context)
+            ? ValueTask.FromResult(context.AuthToken)
             : _sessionContext.GetAuthTokenAsync(cancellationToken);
     }
 }

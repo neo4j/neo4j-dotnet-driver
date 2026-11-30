@@ -15,10 +15,13 @@
 
 #nullable enable
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Neo4j.Driver.Internal.QueryApi;
 
 internal interface IQueryApiTransactionContextTracker
 {
-    QueryApiTransactionContext? Context { get; }
+    QueryApiTransactionContext GetContext();
+    bool TryGetContext([NotNullWhen(true)] out QueryApiTransactionContext? context);
     void Set(QueryApiTransactionContext context);
 }

@@ -41,8 +41,11 @@ public class TransactionCommitterTests
     public TransactionCommitterTests()
     {
         _autoMocker.GetMock<IQueryApiTransactionContextTracker>()
-            .SetupGet(x => x.Context)
+            .Setup(x => x.GetContext())
             .Returns(new QueryApiTransactionContext(TxId, null, AuthTokens.None));
+        _autoMocker.GetMock<IQueryApiUrlBuilder>()
+            .Setup(x => x.CommitPath(TxId))
+            .Returns($"query/v2/tx/{TxId}/commit");
     }
 
     private void SetupChain(TransactionCommitter.ResponseBody? body = null)

@@ -23,4 +23,7 @@ namespace Neo4j.Driver.Internal.QueryApi;
 internal interface IQueryApiUrlBuilder
 {
     Uri Build(string path);
+    string BeginPath();
+    string TransactionPath(string txId);
+    string CommitPath(string txId);
 }

@@ -34,7 +34,7 @@ internal class QueryApiClusterAffinityEnricher : IHttpRequestEnricher
 
     public ValueTask Enrich(HttpRequestMessage request, CancellationToken cancellationToken = default)
     {
-        if (_contextTracker.Context?.ClusterAffinity is { } affinity)
+        if (_contextTracker.TryGetContext(out var context) && context.ClusterAffinity is { } affinity)
         {
             request.Headers.TryAddWithoutValidation(HeaderName, affinity);
         }

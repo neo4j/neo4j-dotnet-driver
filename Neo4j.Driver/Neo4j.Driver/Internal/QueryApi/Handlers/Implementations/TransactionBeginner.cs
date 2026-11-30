@@ -28,6 +28,7 @@ internal class TransactionBeginner : ITransactionBeginner
     private readonly IQueryApiClient _client;
     private readonly IQueryApiTransactionContextTracker _contextTracker;
     private readonly ILogger _logger;
+    private readonly IQueryApiUrlBuilder _urlBuilder;
     private readonly IQueryApiRequestBuilder _requestBuilder;
     private readonly ISessionContext _sessionContext;
 
@@ -36,6 +37,7 @@ internal class TransactionBeginner : ITransactionBeginner
         IQueryApiClient client,
         IClusterAffinityExtractor affinityExtractor,
         ISessionContext sessionContext,
+        IQueryApiUrlBuilder urlBuilder,
         ISessionBookmarks sessionBookmarks,
         IQueryApiTransactionContextTracker contextTracker,
         ILogger logger)
@@ -44,6 +46,7 @@ internal class TransactionBeginner : ITransactionBeginner
         _client = client;
         _affinityExtractor = affinityExtractor;
         _sessionContext = sessionContext;
+        _urlBuilder = urlBuilder;
         _sessionBookmarks = sessionBookmarks;
         _contextTracker = contextTracker;
         _logger = logger;
@@ -59,7 +62,7 @@ internal class TransactionBeginner : ITransactionBeginner
             _sessionContext.ImpersonatedUser,
             options.AccessMode,
             options.TransactionConfig);
-        using var request = await _requestBuilder.PostAsync("query/v2/tx", requestBody, cancellationToken).ConfigureAwait(false);
+        using var request = await _requestBuilder.PostAsync(_urlBuilder.BeginPath(), requestBody, cancellationToken).ConfigureAwait(false);
         var result = await _client.ExecuteAsync<QueryApiBeginResponse>(request, cancellationToken).ConfigureAwait(false);
 
         if (result.Body.Transaction?.Id is not {} txId)

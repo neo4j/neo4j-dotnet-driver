@@ -26,6 +26,7 @@ internal class TransactionRunner : ITransactionRunner
     private readonly IQueryApiResultCursorBuilder _cursorBuilder;
     private readonly ITransactionLifecycle _lifecycle;
     private readonly ILogger _logger;
+    private readonly IQueryApiUrlBuilder _urlBuilder;
     private readonly IQueryApiRequestBuilder _requestBuilder;
     private readonly IQueryApiTransactionContextTracker _txContextTracker;
     private Task _previousRun = Task.CompletedTask;
@@ -36,6 +37,7 @@ internal class TransactionRunner : ITransactionRunner
         IQueryApiResultCursorBuilder cursorBuilder,
         IQueryApiTransactionContextTracker txContextTracker,
         ITransactionLifecycle lifecycle,
+        IQueryApiUrlBuilder urlBuilder,
         ILogger logger)
     {
         _requestBuilder = requestBuilder;
@@ -43,6 +45,7 @@ internal class TransactionRunner : ITransactionRunner
         _cursorBuilder = cursorBuilder;
         _txContextTracker = txContextTracker;
         _lifecycle = lifecycle;
+        _urlBuilder = urlBuilder;
         _logger = logger;
     }
 
@@ -64,10 +67,11 @@ internal class TransactionRunner : ITransactionRunner
 
     private async Task<IResultCursor> SendAsync(Query query, CancellationToken cancellationToken)
     {
-        _logger.LogDebug("Running query in tx {txId}: {query}", _txContextTracker.Context!.TxId, query.Text);
+        var txId = _txContextTracker.GetContext().TxId;
+        _logger.LogDebug("Running query in tx {txId}: {query}", txId, query.Text);
 
         using var request = await _requestBuilder
-            .PostAsync($"query/v2/tx/{_txContextTracker.Context!.TxId}", new QueryApiRunRequest(query), cancellationToken)
+            .PostAsync(_urlBuilder.TransactionPath(txId), new QueryApiRunRequest(query), cancellationToken)
             .ConfigureAwait(false);
         var result = await _client.ExecuteQueryAsync(request, cancellationToken).ConfigureAwait(false);
 

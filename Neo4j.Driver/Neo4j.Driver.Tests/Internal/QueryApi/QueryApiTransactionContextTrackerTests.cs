@@ -15,6 +15,7 @@
 
 #nullable enable
 
+using System;
 using FluentAssertions;
 using Neo4j.Driver.Internal;
 using Neo4j.Driver.Internal.MessageHandling;
@@ -51,5 +52,50 @@ public class QueryApiTransactionContextTrackerTests
         subject.Dispose();
 
         _loggingContextTracker.Contexts.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void GetContext_Throws_WhenNoTransactionHasBegun()
+    {
+        var subject = CreateTracker();
+
+        var act = () => subject.GetContext();
+
+        act.Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void GetContext_ReturnsTheContextThatWasSet()
+    {
+        var subject = CreateTracker();
+        var context = new QueryApiTransactionContext("tx-1", null, AuthTokens.None);
+        subject.Set(context);
+
+        var result = subject.GetContext();
+
+        result.Should().BeSameAs(context);
+    }
+
+    [Fact]
+    public void TryGetContext_ReturnsFalse_WhenNoTransactionHasBegun()
+    {
+        var subject = CreateTracker();
+
+        var found = subject.TryGetContext(out _);
+
+        found.Should().BeFalse();
+    }
+
+    [Fact]
+    public void TryGetContext_ReturnsTheContextThatWasSet()
+    {
+        var subject = CreateTracker();
+        var context = new QueryApiTransactionContext("tx-1", null, AuthTokens.None);
+        subject.Set(context);
+
+        var found = subject.TryGetContext(out var result);
+
+        found.Should().BeTrue();
+        result.Should().BeSameAs(context);
     }
 }
