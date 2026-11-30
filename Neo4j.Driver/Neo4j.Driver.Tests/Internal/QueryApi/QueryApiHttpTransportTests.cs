@@ -28,6 +28,7 @@ using FluentAssertions;
 using FluentAssertions.Execution;
 using Moq;
 using Neo4j.Driver.Internal;
+using Neo4j.Driver.Internal.Auth;
 using Neo4j.Driver.Internal.QueryApi;
 using Xunit;
 
@@ -40,7 +41,15 @@ public class QueryApiHttpTransportTests
 
     private QueryApiHttpTransport CreateTransport(Uri? uri = null, Action<ConfigBuilder>? config = null)
     {
-        return new QueryApiHttpTransport(_logger.Object, TestDriverContext.With(uri ?? PlainUri, config: config));
+        var context = TestDriverContext.With(uri ?? PlainUri, config: config);
+        IQueryApiHttpSecurity security = context.EncryptionManager.UseTls
+            ? new QueryApiTlsHttpSecurity(
+                context.Config,
+                context,
+                new DefaultTlsNegotiator(context.Neo4JLogger, context.EncryptionManager))
+            : new QueryApiPlainHttpSecurity();
+        var handler = new QueryApiHttpHandlerFactory(context.Config, security).CreateHandler();
+        return new QueryApiHttpTransport(_logger.Object, handler);
     }
 
     private static CancellationTokenSource TimeLimit()
@@ -112,35 +121,6 @@ public class QueryApiHttpTransportTests
         var error = await act.Should().ThrowAsync<ObjectDisposedException>();
         error.Which.Message.Should()
             .StartWith("Failed to acquire a new connection as the driver has already been disposed.");
-    }
-
-    [Fact]
-    public async Task Handler_AppliesTheConnectionSettings_FromTheDriverConfig()
-    {
-        await using var transport = CreateTransport(
-            config: builder => builder
-                .WithConnectionTimeout(TimeSpan.FromSeconds(7))
-                .WithMaxConnectionPoolSize(11)
-                .WithConnectionIdleTimeout(TimeSpan.FromMinutes(3))
-                .WithMaxConnectionLifetime(TimeSpan.FromMinutes(20)));
-
-        var handler = transport.Handler;
-
-        using var scope = new AssertionScope();
-        handler.ConnectTimeout.Should().Be(TimeSpan.FromSeconds(7));
-        handler.MaxConnectionsPerServer.Should().Be(11);
-        handler.PooledConnectionIdleTimeout.Should().Be(TimeSpan.FromMinutes(3));
-        handler.PooledConnectionLifetime.Should().Be(TimeSpan.FromMinutes(20));
-    }
-
-    [Fact]
-    public async Task Handler_TreatsAnInfinitePoolSizeAsUnlimited()
-    {
-        await using var transport = CreateTransport(config: builder => builder.WithMaxConnectionPoolSize(Config.Infinite));
-
-        var maxConnections = transport.Handler.MaxConnectionsPerServer;
-
-        maxConnections.Should().Be(int.MaxValue);
     }
 
     [Fact]

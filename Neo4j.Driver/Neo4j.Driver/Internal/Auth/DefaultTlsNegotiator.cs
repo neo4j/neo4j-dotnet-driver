@@ -20,7 +20,7 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace Neo4j.Driver.Internal.Auth;
 
-internal sealed class DefaultTlsNegotiator : ITlsNegotiator
+internal sealed class DefaultTlsNegotiator : ITlsNegotiator, IServerCertificateValidator
 {
     private readonly EncryptionManager _encryptionManager;
     private readonly INeo4jLogger _neo4JLogger;

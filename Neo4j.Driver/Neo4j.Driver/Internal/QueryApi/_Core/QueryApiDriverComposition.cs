@@ -17,7 +17,9 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Net.Http;
 using System.Threading.Tasks;
+using Neo4j.Driver.Internal.Auth;
 using Pure.DI;
 using static Pure.DI.Lifetime;
 
@@ -67,6 +69,23 @@ internal partial class QueryApiDriverComposition : IProtocolAdapter, IQueryApiSh
 
             .Bind<IConnectivityVerifier>().To<ConnectivityVerifier>()
             .Bind<IServerDiscovery>().As(Singleton).To<ServerDiscovery>()
+            .Bind<IServerCertificateValidator>()
+            .To((DriverContext c) => new DefaultTlsNegotiator(c.Neo4JLogger, c.EncryptionManager))
+            .Bind<IQueryApiHttpSecurity>().To<IQueryApiHttpSecurity>(
+                ctx =>
+                {
+                    ctx.Inject<DriverContext>(out var driverContext);
+                    if (!driverContext.EncryptionManager.UseTls)
+                    {
+                        return new QueryApiPlainHttpSecurity();
+                    }
+
+                    ctx.Inject<QueryApiTlsHttpSecurity>(out var tls);
+                    return tls;
+                })
+            .Bind<IQueryApiHttpHandlerFactory>().To<QueryApiHttpHandlerFactory>()
+            .Bind<HttpMessageHandler>().As(Singleton)
+            .To((IQueryApiHttpHandlerFactory f) => (HttpMessageHandler)f.CreateHandler())
             .Bind<IQueryApiHttpTransport>().As(Singleton).To<QueryApiHttpTransport>()
             .Bind<Func<SessionConfig, ILoggingContextTracker, ISessionScope>>()
             .To<Func<SessionConfig, ILoggingContextTracker, ISessionScope>>(

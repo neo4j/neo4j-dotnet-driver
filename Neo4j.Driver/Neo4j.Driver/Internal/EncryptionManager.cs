@@ -77,7 +77,7 @@ internal class EncryptionManager
                 $"trust = {config.TrustManager}");
         }
 
-        return null;
+        return new EncryptionManager(false, null);
     }
 
     private static EncryptionManager CreateFromUriScheme(Uri uri, INeo4jLogger neo4JLogger)
