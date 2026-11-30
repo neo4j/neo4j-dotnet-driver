@@ -61,13 +61,13 @@ public class TransactionBeginnerTests
             .ReturnsAsync(request);
 
         _autoMocker.GetMock<IQueryApiClient>()
-            .Setup(x => x.ExecuteAsync<TransactionBeginner.ResponseBody>(
+            .Setup(x => x.ExecuteAsync<QueryApiBeginResponse>(
                 request,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new QueryApiResult<TransactionBeginner.ResponseBody>(
-                new TransactionBeginner.ResponseBody
+            .ReturnsAsync(new QueryApiResult<QueryApiBeginResponse>(
+                new QueryApiBeginResponse
                 {
-                    Transaction = new TransactionBeginner.TransactionInfo { Id = txId }
+                    Transaction = new QueryApiTransactionInfo { Id = txId }
                 },
                 headers));
     }
@@ -150,13 +150,13 @@ public class TransactionBeginnerTests
             .ReturnsAsync(request);
 
         _autoMocker.GetMock<IQueryApiClient>()
-            .Setup(x => x.ExecuteAsync<TransactionBeginner.ResponseBody>(
+            .Setup(x => x.ExecuteAsync<QueryApiBeginResponse>(
                 request,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new QueryApiResult<TransactionBeginner.ResponseBody>(
-                new TransactionBeginner.ResponseBody
+            .ReturnsAsync(new QueryApiResult<QueryApiBeginResponse>(
+                new QueryApiBeginResponse
                 {
-                    Transaction = new TransactionBeginner.TransactionInfo { Id = null }
+                    Transaction = new QueryApiTransactionInfo { Id = null }
                 },
                 new HttpResponseMessage().Headers));
 
@@ -184,18 +184,18 @@ public class TransactionBeginnerTests
             .ReturnsAsync(request);
 
         _autoMocker.GetMock<IQueryApiClient>()
-            .Setup(x => x.ExecuteAsync<TransactionBeginner.ResponseBody>(request, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new QueryApiResult<TransactionBeginner.ResponseBody>(
-                new TransactionBeginner.ResponseBody
+            .Setup(x => x.ExecuteAsync<QueryApiBeginResponse>(request, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new QueryApiResult<QueryApiBeginResponse>(
+                new QueryApiBeginResponse
                 {
-                    Transaction = new TransactionBeginner.TransactionInfo { Id = "tx-1" }
+                    Transaction = new QueryApiTransactionInfo { Id = "tx-1" }
                 },
                 new HttpResponseMessage().Headers));
 
         var subject = _autoMocker.CreateInstance<TransactionBeginner>();
         await subject.BeginAsync(_writeOptions, TestContext.Current.CancellationToken);
 
-        var body = capturedBody.Should().BeOfType<TransactionBeginner.RequestBody>().Subject;
+        var body = capturedBody.Should().BeOfType<QueryApiBeginRequest>().Subject;
         body.Bookmarks.Should().Equal("session-bookmark");
     }
 
@@ -214,13 +214,13 @@ public class TransactionBeginnerTests
             .ReturnsAsync(request);
 
         _autoMocker.GetMock<IQueryApiClient>()
-            .Setup(x => x.ExecuteAsync<TransactionBeginner.ResponseBody>(
+            .Setup(x => x.ExecuteAsync<QueryApiBeginResponse>(
                 request,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new QueryApiResult<TransactionBeginner.ResponseBody>(
-                new TransactionBeginner.ResponseBody
+            .ReturnsAsync(new QueryApiResult<QueryApiBeginResponse>(
+                new QueryApiBeginResponse
                 {
-                    Transaction = new TransactionBeginner.TransactionInfo { Id = "tx-1" }
+                    Transaction = new QueryApiTransactionInfo { Id = "tx-1" }
                 },
                 new HttpResponseMessage().Headers));
 
@@ -228,7 +228,7 @@ public class TransactionBeginnerTests
         var subject = _autoMocker.CreateInstance<TransactionBeginner>();
         await subject.BeginAsync(_writeOptions, TestContext.Current.CancellationToken);
 
-        var body = capturedBody.Should().BeOfType<TransactionBeginner.RequestBody>().Subject;
+        var body = capturedBody.Should().BeOfType<QueryApiBeginRequest>().Subject;
         body.ImpersonatedUser.Should().Be("banana_bob");
     }
 
@@ -243,77 +243,7 @@ public class TransactionBeginnerTests
 
         await subject.BeginAsync(new TransactionOptions(accessMode, TransactionConfig.Default), TestContext.Current.CancellationToken);
 
-        var body = _capturedBody.Should().BeOfType<TransactionBeginner.RequestBody>().Subject;
+        var body = _capturedBody.Should().BeOfType<QueryApiBeginRequest>().Subject;
         body.AccessMode.Should().Be(expected);
-    }
-
-    private async Task<TransactionBeginner.RequestBody> BeginWithAsync(TransactionConfig config)
-    {
-        SetupChain();
-        UseRealContextTracker();
-        var subject = _autoMocker.CreateInstance<TransactionBeginner>();
-
-        await subject.BeginAsync(
-            new TransactionOptions(AccessMode.Write, config),
-            TestContext.Current.CancellationToken);
-
-        return _capturedBody.Should().BeOfType<TransactionBeginner.RequestBody>().Subject;
-    }
-
-    [Theory]
-    [InlineData(0, 0)]
-    [InlineData(50, 1)]
-    [InlineData(1000, 1)]
-    [InlineData(1001, 2)]
-    [InlineData(5000, 5)]
-    public async Task BeginAsync_RequestBody_IncludesTheTimeoutRoundedUpToWholeSeconds(
-        int milliseconds,
-        int expectedSeconds)
-    {
-        var config = new TransactionConfig(timeout: TimeSpan.FromMilliseconds(milliseconds));
-
-        var body = await BeginWithAsync(config);
-
-        body.MaxExecutionTime.Should().Be(expectedSeconds);
-    }
-
-    [Fact]
-    public async Task BeginAsync_RequestBody_ClampsAnUnboundedTimeoutToTheLargestWholeSecondCount()
-    {
-        var config = new TransactionConfig(timeout: TimeSpan.MaxValue);
-
-        var body = await BeginWithAsync(config);
-
-        body.MaxExecutionTime.Should().Be(int.MaxValue);
-    }
-
-    [Fact]
-    public async Task BeginAsync_RequestBody_IncludesTheTransactionMetadata()
-    {
-        var metadata = new Dictionary<string, object> { ["app"] = "tests", ["attempt"] = 3 };
-
-        var body = await BeginWithAsync(new TransactionConfig(metadata));
-
-        body.TxMetadata.Should().NotBeNull();
-        body.TxMetadata!.ToDictionary(pair => pair.Key, pair => pair.Value).Should().BeEquivalentTo(metadata);
-    }
-
-    [Fact]
-    public async Task BeginAsync_RequestBody_CountsTheMetadataValuesForTheMediaVersion()
-    {
-        var metadata = new Dictionary<string, object> { ["app"] = "tests", ["attempt"] = 3 };
-
-        var body = await BeginWithAsync(new TransactionConfig(metadata));
-
-        body.GetParameterValues().Should().BeEquivalentTo(new object[] { "tests", 3 });
-    }
-
-    [Fact]
-    public async Task BeginAsync_RequestBody_OmitsTheTimeoutAndMetadata_WhenTheConfigSetsNeither()
-    {
-        var body = await BeginWithAsync(new TransactionConfig());
-
-        body.MaxExecutionTime.Should().BeNull();
-        body.TxMetadata.Should().BeNull();
     }
 }

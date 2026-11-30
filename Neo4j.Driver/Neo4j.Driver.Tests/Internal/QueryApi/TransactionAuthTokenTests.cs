@@ -48,13 +48,13 @@ public class TransactionAuthTokenTests
             .ReturnsAsync(AuthTokens.Bearer("second-token"));
 
         _autoMocker.GetMock<IQueryApiClient>()
-            .Setup(x => x.ExecuteAsync<TransactionBeginner.ResponseBody>(
+            .Setup(x => x.ExecuteAsync<QueryApiBeginResponse>(
                 It.IsAny<QueryApiRequest>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new QueryApiResult<TransactionBeginner.ResponseBody>(
-                new TransactionBeginner.ResponseBody
+            .ReturnsAsync(new QueryApiResult<QueryApiBeginResponse>(
+                new QueryApiBeginResponse
                 {
-                    Transaction = new TransactionBeginner.TransactionInfo { Id = "tx-1" }
+                    Transaction = new QueryApiTransactionInfo { Id = "tx-1" }
                 },
                 new HttpResponseMessage().Headers));
     }

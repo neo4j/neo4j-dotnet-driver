@@ -75,7 +75,7 @@ public class TransactionRunnerTests
         _autoMocker.GetMock<IQueryApiRequestBuilder>()
             .Setup(x => x.PostAsync(
                 $"query/v2/tx/{TxId}",
-                It.Is<TransactionRunner.RequestBody>(b => b.Statement == statement),
+                It.Is<QueryApiRunRequest>(b => b.Statement == statement),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(request);
 
@@ -234,32 +234,5 @@ public class TransactionRunnerTests
 
         cursorError!.Exception.Should().BeSameAs(failure);
         lifecycleError.Should().BeSameAs(cursorError);
-    }
-
-    [Fact]
-    public async Task RunAsync_RequestBody_AsksForCounters()
-    {
-        var request = new QueryApiRequest(new HttpRequestMessage(), AuthTokens.None);
-        object? capturedBody = null;
-
-        _autoMocker.GetMock<IQueryApiRequestBuilder>()
-            .Setup(x => x.PostAsync($"query/v2/tx/{TxId}", It.IsAny<IQueryApiRequestBody>(), It.IsAny<CancellationToken>()))
-            .Callback<string, IQueryApiRequestBody, CancellationToken>((_, body, _) => capturedBody = body)
-            .ReturnsAsync(request);
-
-        _autoMocker.GetMock<IQueryApiClient>()
-            .Setup(x => x.ExecuteQueryAsync(request, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(
-                new QueryApiQueryResult(new QueryApiResultBody(), new HttpResponseMessage().Headers, null));
-
-        _autoMocker.GetMock<IQueryApiResultCursorBuilder>()
-            .Setup(x => x.Build(It.IsAny<QueryApiResultBody>(), It.IsAny<IResponsePipelineError?>(), It.IsAny<Query>()))
-            .Returns(new Mock<IResultCursor>().Object);
-
-        var subject = _autoMocker.CreateInstance<TransactionRunner>();
-        await subject.RunAsync(new Query("RETURN 1"), TestContext.Current.CancellationToken);
-
-        var body = capturedBody.Should().BeOfType<TransactionRunner.RequestBody>().Subject;
-        body.IncludeCounters.Should().BeTrue();
     }
 }

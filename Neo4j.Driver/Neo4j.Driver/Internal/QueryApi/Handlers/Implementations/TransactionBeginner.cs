@@ -16,8 +16,6 @@
 #nullable enable
 
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -56,8 +54,13 @@ internal class TransactionBeginner : ITransactionBeginner
         var bookmarks = await _sessionBookmarks.GetBookmarksToSendAsync(cancellationToken).ConfigureAwait(false);
         _logger.LogDebug("Beginning transaction with {bookmarkCount} bookmark(s)", bookmarks.Length);
 
-        using var request = await BuildRequestAsync(bookmarks, options, cancellationToken).ConfigureAwait(false);
-        var result = await _client.ExecuteAsync<ResponseBody>(request, cancellationToken).ConfigureAwait(false);
+        var requestBody = new QueryApiBeginRequest(
+            bookmarks,
+            _sessionContext.ImpersonatedUser,
+            options.AccessMode,
+            options.TransactionConfig);
+        using var request = await _requestBuilder.PostAsync("query/v2/tx", requestBody, cancellationToken).ConfigureAwait(false);
+        var result = await _client.ExecuteAsync<QueryApiBeginResponse>(request, cancellationToken).ConfigureAwait(false);
 
         if (result.Body.Transaction?.Id is not {} txId)
         {
@@ -68,40 +71,4 @@ internal class TransactionBeginner : ITransactionBeginner
         _contextTracker.Set(context);
         _logger.LogDebug("Transaction begun");
     }
-
-    private async Task<QueryApiRequest> BuildRequestAsync(
-        System.Collections.Generic.IReadOnlyList<string> bookmarks,
-        TransactionOptions options,
-        CancellationToken cancellationToken)
-    {
-        var config = new QueryApiTransactionConfig(options.TransactionConfig);
-        var body = new RequestBody(
-            bookmarks.ToArray(),
-            _sessionContext.ImpersonatedUser,
-            options.AccessMode == AccessMode.Read ? "Read" : "Write",
-            config.TxMetadata,
-            config.MaxExecutionTime);
-        var request = await _requestBuilder.PostAsync("query/v2/tx", body, cancellationToken).ConfigureAwait(false);
-        return request;
-    }
-
-    internal record RequestBody(
-        string[]? Bookmarks,
-        string? ImpersonatedUser,
-        string AccessMode,
-        QueryApiParameterDictionary? TxMetadata = null,
-        int? MaxExecutionTime = null) : IQueryApiRequestBody
-    {
-        public IReadOnlyCollection<object?> GetParameterValues()
-        {
-            return TxMetadata is null ? [] : [.. TxMetadata.Values];
-        }
-    }
-
-    internal record ResponseBody : QueryApiResponse
-    {
-        public TransactionInfo? Transaction { get; init; }
-    }
-
-    internal record TransactionInfo(string? Id = null);
 }

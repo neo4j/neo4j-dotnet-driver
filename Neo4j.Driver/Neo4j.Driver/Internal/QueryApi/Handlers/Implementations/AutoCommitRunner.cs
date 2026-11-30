@@ -15,7 +15,6 @@
 
 #nullable enable
 
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -54,7 +53,13 @@ internal class AutoCommitRunner : IAutoCommitRunner
         _logger.LogDebug("Auto-commit: {query}", query.Text);
 
         var bookmarks = await _sessionBookmarks.GetBookmarksToSendAsync(cancellationToken).ConfigureAwait(false);
-        using var request = await BuildRequestAsync(query, config, bookmarks, cancellationToken).ConfigureAwait(false);
+        var requestBody = new QueryApiAutoCommitRequest(
+            bookmarks,
+            _sessionContext.ImpersonatedUser,
+            _sessionContext.AccessMode,
+            config,
+            query);
+        using var request = await _requestBuilder.PostAsync("query/v2", requestBody, cancellationToken).ConfigureAwait(false);
         var result = await _client.ExecuteQueryAsync(request, cancellationToken).ConfigureAwait(false);
 
         var body = result.Body;
@@ -70,44 +75,5 @@ internal class AutoCommitRunner : IAutoCommitRunner
 
         var pendingError = result.Failure is null ? null : new ResponsePipelineError(result.Failure);
         return _cursorBuilder.Build(body, pendingError, query);
-    }
-
-    private async Task<QueryApiRequest> BuildRequestAsync(
-        Query query,
-        TransactionConfig config,
-        IReadOnlyList<string> bookmarks,
-        CancellationToken cancellationToken)
-    {
-        var transactionConfig = new QueryApiTransactionConfig(config);
-        var body = new RequestBody
-        {
-            Statement = query.Text,
-            Parameters = query.Parameters.Count > 0 ? new QueryApiParameterDictionary(query.Parameters) : null,
-            Bookmarks = bookmarks.Count > 0 ? [.. bookmarks] : null,
-            ImpersonatedUser = _sessionContext.ImpersonatedUser,
-            AccessMode = _sessionContext.AccessMode == AccessMode.Read ? "Read" : "Write",
-            TxMetadata = transactionConfig.TxMetadata,
-            MaxExecutionTime = transactionConfig.MaxExecutionTime
-        };
-
-        var request = await _requestBuilder.PostAsync("query/v2", body, cancellationToken).ConfigureAwait(false);
-        return request;
-    }
-
-    internal record RequestBody : IQueryApiRequestBody
-    {
-        public string? Statement { get; init; }
-        public QueryApiParameterDictionary? Parameters { get; init; }
-        public string[]? Bookmarks { get; init; }
-        public string? ImpersonatedUser { get; init; }
-        public string? AccessMode { get; init; }
-        public bool IncludeCounters { get; } = true;
-        public QueryApiParameterDictionary? TxMetadata { get; init; }
-        public int? MaxExecutionTime { get; init; }
-
-        public IReadOnlyCollection<object?> GetParameterValues()
-        {
-            return [.. Parameters?.Values ?? [], .. TxMetadata?.Values ?? []];
-        }
     }
 }

@@ -15,7 +15,6 @@
 
 #nullable enable
 
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -67,7 +66,9 @@ internal class TransactionRunner : ITransactionRunner
     {
         _logger.LogDebug("Running query in tx {txId}: {query}", _txContextTracker.Context!.TxId, query.Text);
 
-        using var request = await BuildRequestAsync(query, cancellationToken).ConfigureAwait(false);
+        using var request = await _requestBuilder
+            .PostAsync($"query/v2/tx/{_txContextTracker.Context!.TxId}", new QueryApiRunRequest(query), cancellationToken)
+            .ConfigureAwait(false);
         var result = await _client.ExecuteQueryAsync(request, cancellationToken).ConfigureAwait(false);
 
         IResponsePipelineError? pendingError = null;
@@ -84,32 +85,5 @@ internal class TransactionRunner : ITransactionRunner
             body.Data?.Values?.Length ?? 0);
 
         return _cursorBuilder.Build(body, pendingError, query);
-    }
-
-    private async Task<QueryApiRequest> BuildRequestAsync(Query query, CancellationToken cancellationToken)
-    {
-        var body = new RequestBody
-        {
-            Statement = query.Text,
-            Parameters = query.Parameters.Count > 0 ? new QueryApiParameterDictionary(query.Parameters) : null
-        };
-
-        var request = await _requestBuilder
-            .PostAsync($"query/v2/tx/{_txContextTracker.Context!.TxId}", body, cancellationToken)
-            .ConfigureAwait(false);
-
-        return request;
-    }
-
-    internal record RequestBody : IQueryApiRequestBody
-    {
-        public string? Statement { get; init; }
-        public QueryApiParameterDictionary? Parameters { get; init; }
-        public bool IncludeCounters { get; } = true;
-
-        public IReadOnlyCollection<object?> GetParameterValues()
-        {
-            return Parameters is null ? [] : [.. Parameters.Values];
-        }
     }
 }
