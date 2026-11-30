@@ -31,7 +31,6 @@ internal static class SharedBindings
     private static void Setup()
     {
         DI.Setup(Name, CompositionKind.Internal)
-            .Bind<IDriverUri>().To((DriverContext c) => c)
             .Bind<ILogger>()
             .To(
                 ctx =>

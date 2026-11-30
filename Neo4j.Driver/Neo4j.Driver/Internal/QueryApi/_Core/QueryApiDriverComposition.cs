@@ -26,6 +26,9 @@ namespace Neo4j.Driver.Internal.QueryApi;
 internal interface IQueryApiSharedDriverServices
 {
     [Export] ILoggerFactory LoggerFactory();
+    [Export] IAuthTokenManager AuthTokenManager();
+    [Export] IDriverUri DriverUri();
+    [Export] Config DriverConfig();
     [Export] IQueryApiHttpTransport HttpTransport();
     [Export] IServerInfo ServerInfo();
     [Export] IServerDiscovery ServerDiscovery();
@@ -76,6 +79,9 @@ internal partial class QueryApiDriverComposition : IProtocolAdapter, IQueryApiSh
             .Bind<IQueryApiProtocolAdapter>().As(Singleton).To<QueryApiProtocolAdapter>()
             .Root<IQueryApiProtocolAdapter>("ProtocolAdapter", kind: RootKinds.Private | RootKinds.Method)
             .Root<ILoggerFactory>("LoggerFactory", kind: RootKinds.Public | RootKinds.Method)
+            .Root<IAuthTokenManager>("AuthTokenManager", kind: RootKinds.Public | RootKinds.Method)
+            .Root<IDriverUri>("DriverUri", kind: RootKinds.Public | RootKinds.Method)
+            .Root<Config>("DriverConfig", kind: RootKinds.Public | RootKinds.Method)
             .Root<IQueryApiHttpTransport>("HttpTransport", kind: RootKinds.Public | RootKinds.Method)
             .Root<IServerInfo>("ServerInfo", kind: RootKinds.Public | RootKinds.Method)
             .Root<IServerDiscovery>("ServerDiscovery", kind: RootKinds.Public | RootKinds.Method);

@@ -328,7 +328,7 @@ public class AsyncSessionTests
             var session = new AsyncSession(
                 new TestConnectionProvider(mockConn.Object),
                 NullNeo4JLogger.Instance,
-                new AsyncRetryLogic(TimeSpan.Zero, null),
+                new AsyncRetryLogic(TimeSpan.Zero, NullNeo4JLogger.Instance),
                 0,
                 new Driver.SessionConfig(),
                 false,

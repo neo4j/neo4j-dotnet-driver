@@ -48,9 +48,9 @@ internal class AsyncRetryLogic : IAsyncRetryLogic
         _jitterFactor = RetryDelayJitterFactor;
     }
 
-    public AsyncRetryLogic(DriverContext driverContext, ILogger logger)
+    public AsyncRetryLogic(TimeSpan maxRetryTimeout, ILogger logger)
     {
-        _maxRetryTimeMs = driverContext.Config.MaxTransactionRetryTime.TotalMilliseconds;
+        _maxRetryTimeMs = maxRetryTimeout.TotalMilliseconds;
         _logger = logger;
         _initialRetryDelayMs = InitialRetryDelayMs;
         _multiplier = RetryDelayMultiplier;
