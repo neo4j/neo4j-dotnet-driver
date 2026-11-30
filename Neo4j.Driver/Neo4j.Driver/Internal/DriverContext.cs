@@ -36,7 +36,7 @@ internal sealed class DriverContext : IDriverUri
         AuthTokenManager = authTokenManager;
         Config = config;
 
-        if (initialUri.Scheme is "http" or "https")
+        if (Neo4jUri.IsQueryApiUri(initialUri))
         {
             RoutingContext = null;
             EncryptionManager = EncryptionManager.CreateForHttp(initialUri, config);

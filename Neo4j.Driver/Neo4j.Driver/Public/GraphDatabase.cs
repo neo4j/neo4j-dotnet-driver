@@ -245,7 +245,7 @@ public static class GraphDatabase
         action?.Invoke(builder);
         var config = builder.Build();
 
-        if (uri.Scheme is "http" or "https" && !config.QueryApiEnabled)
+        if (Neo4jUri.IsQueryApiUri(uri) && !config.QueryApiEnabled)
         {
             throw new NotSupportedException(
                 $"Unsupported URI scheme: {uri.Scheme}. The Query API is in preview: enable it with " +
@@ -258,11 +258,9 @@ public static class GraphDatabase
 
     internal static IDriver CreateDriver(DriverContext context)
     {
-        return context.InitialUri switch
-        {
-            { Scheme: "http" or "https" } => GetQueryApiDriver(context),
-            _ => GetBoltDriver(context)
-        };
+        return Neo4jUri.IsQueryApiUri(context.InitialUri)
+            ? GetQueryApiDriver(context)
+            : GetBoltDriver(context);
     }
 
     private static Internal.Driver GetQueryApiDriver(DriverContext driverContext)

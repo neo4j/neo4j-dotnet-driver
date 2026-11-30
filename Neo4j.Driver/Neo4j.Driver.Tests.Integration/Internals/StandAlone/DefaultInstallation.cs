@@ -16,6 +16,7 @@
 using System;
 using System.Diagnostics;
 using Neo4j.Driver.Internal;
+using Neo4j.Driver.Internal.Util;
 using Neo4j.Driver.Preview.QueryApi;
 using Neo4j.Driver.Tests.TestUtil;
 
@@ -88,7 +89,7 @@ public static class DefaultInstallation
                 configAction?.Invoke(o);
                 o.EnableQueryApi();
             });
-        return uri.Scheme is "http" or "https"
+        return Neo4jUri.IsQueryApiUri(uri)
             ? new DefaultDatabaseDriver((IInternalDriver)driver, QueryApiDatabase)
             : driver;
     }

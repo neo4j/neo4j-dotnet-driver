@@ -146,6 +146,35 @@ public class Neo4jUriTests
         }
     }
 
+    public class IsQueryApiUriMethod
+    {
+        [Theory]
+        [InlineData("http")]
+        [InlineData("https")]
+        public void ShouldBeQueryApiUri(string scheme)
+        {
+            var raw = new Uri($"{scheme}://localhost/?");
+            var isQueryApiUri = Neo4jUri.IsQueryApiUri(raw);
+
+            isQueryApiUri.Should().BeTrue();
+        }
+
+        [Theory]
+        [InlineData("bolt")]
+        [InlineData("bolt+s")]
+        [InlineData("bolt+ssc")]
+        [InlineData("neo4j")]
+        [InlineData("neo4j+s")]
+        [InlineData("neo4j+ssc")]
+        public void ShouldNotBeQueryApiUri(string scheme)
+        {
+            var raw = new Uri($"{scheme}://localhost/?");
+            var isQueryApiUri = Neo4jUri.IsQueryApiUri(raw);
+
+            isQueryApiUri.Should().BeFalse();
+        }
+    }
+
     public class IsRoutingUriMethod
     {
         [Theory]
