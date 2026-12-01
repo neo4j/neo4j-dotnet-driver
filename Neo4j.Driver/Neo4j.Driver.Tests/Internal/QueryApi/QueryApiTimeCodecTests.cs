@@ -12,14 +12,15 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-
 #nullable enable
 
-using System.Collections.Generic;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using FluentAssertions;
 using Moq;
+using Moq.AutoMock;
 using Neo4j.Driver.Internal.QueryApi;
+using Neo4j.Driver.Tests.Internal.Core;
 using Xunit;
 using static Neo4j.Driver.Tests.Internal.QueryApi.QueryApiCodecAssert;
 
@@ -27,65 +28,54 @@ namespace Neo4j.Driver.Tests.Internal.QueryApi;
 
 public class QueryApiTimeCodecTests
 {
-    private readonly QueryApiTimeCodec _subject = new();
+    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiTimeCodec>();
 
-    public static IEnumerable<object[]> RoundTripCases() =>
-    [
-        [new OffsetTime(13, 45, 30, 123456789, 0), "13:45:30.123456789Z"],
-        [new OffsetTime(0, 0, 0, 0, 0), "00:00:00Z"],
-        [new OffsetTime(0, 0, 0, 0, -64800), "00:00:00-18:00"],
-        [new OffsetTime(23, 59, 59, 999999999, 64800), "23:59:59.999999999+18:00"],
-        [new OffsetTime(13, 45, 30, 123456789, 3661), "13:45:30.123456789+01:01:01"],
-        [new OffsetTime(13, 45, 30, 123456789, -3661), "13:45:30.123456789-01:01:01"],
-        [new OffsetTime(0, 0, 0, 0, 60), "00:00:00+00:01"],
-        [new OffsetTime(0, 0, 0, 0, -60), "00:00:00-00:01"]
-    ];
+    private QueryApiTimeCodec Subject() => _autoMocker.CreateInstance<QueryApiTimeCodec>();
 
-    public static IEnumerable<object[]> ReadOnlyCases() =>
-    [
-        ["13:45+01:00", new OffsetTime(13, 45, 0, 0, 3600)],
-        ["13:45:30+0100", new OffsetTime(13, 45, 30, 0, 3600)],
-        ["00:00:00+00:00", new OffsetTime(0, 0, 0, 0, 0)],
-        ["08:09:10.5Z", new OffsetTime(8, 9, 10, 500000000, 0)]
-    ];
-
-    [Theory]
-    [MemberData(nameof(RoundTripCases))]
-    public void Write_ReturnsTypedEnvelope(OffsetTime value, string expectedValue)
+    [Fact]
+    public void Write_WrapsWhatTheTemporalFormatProduces_InATypedEnvelope()
     {
-        var result = _subject.Write(value, Mock.Of<IJsonValueEncoder>())!;
+        var value = new OffsetTime(13, 45, 30, 0, 3600);
+        _autoMocker.GetMock<IQueryApiTemporalFormat>().Setup(x => x.FormatOffsetTime(value)).Returns("formatted");
+        var envelope = new JsonObject();
+        _autoMocker.GetMock<IQueryApiValueFormat>()
+            .Setup(x => x.CreateTypedEnvelope("Time", It.Is<JsonNode?>(n => n!.GetValue<string>() == "formatted")))
+            .Returns(envelope);
 
-        result["$type"]!.GetValue<string>().Should().Be("Time");
-        result["_value"]!.GetValue<string>().Should().Be(expectedValue);
-    }
+        var result = Subject().Write(value, Mock.Of<IJsonValueEncoder>());
 
-    [Theory]
-    [MemberData(nameof(RoundTripCases))]
-    public void Read_ReturnsOffsetTime(OffsetTime expected, string wireValue)
-    {
-        Read(wireValue).Should().Be(expected);
-    }
-
-    [Theory]
-    [MemberData(nameof(ReadOnlyCases))]
-    public void Read_AcceptsLenientForms(string wireValue, OffsetTime expected)
-    {
-        Read(wireValue).Should().Be(expected);
-    }
-
-    private object? Read(string wireValue)
-    {
-        using var document = JsonDocument.Parse($$"""{"$type":"Time","_value":"{{wireValue}}"}""");
-        return _subject.Read(document.RootElement, Mock.Of<IJsonValueDecoder>());
+        result.Should().BeSameAs(envelope);
     }
 
     [Fact]
-    public void CanRead_CorrectTypes() => CanRead(_subject, "Time");
+    public void Read_ReturnsWhatTheTemporalFormatParses()
+    {
+        var parsed = new OffsetTime(13, 45, 30, 0, 3600);
+        _autoMocker.GetMock<IQueryApiTemporalFormat>().Setup(x => x.ParseOffsetTime("wire")).Returns(parsed);
+        using var document = JsonDocument.Parse("""{"$type":"Time","_value":"wire"}""");
+
+        var result = Subject().Read(document.RootElement, Mock.Of<IJsonValueDecoder>());
+
+        result.Should().BeSameAs(parsed);
+    }
+
+    [Fact]
+    public void Read_Throws_WhenTheTemporalFormatCannotParseTheValue()
+    {
+        using var document = JsonDocument.Parse("""{"$type":"Time","_value":"wire"}""");
+
+        var read = () => Subject().Read(document.RootElement, Mock.Of<IJsonValueDecoder>());
+
+        read.Should().Throw<ProtocolException>().Which.Message.Should().Contain("wire");
+    }
+
+    [Fact]
+    public void CanRead_CorrectTypes() => CanRead(Subject(), "Time");
 
     [Fact]
     public void CanWrite_TrueForOffsetTime() =>
-        _subject.CanWrite(new OffsetTime(1, 2, 3, 4, 0)).Should().BeTrue();
+        Subject().CanWrite(new OffsetTime(1, 2, 3, 4, 0)).Should().BeTrue();
 
     [Fact]
-    public void CanWrite_FalseForOtherTypes() => CanWrite(_subject);
+    public void CanWrite_FalseForOtherTypes() => CanWrite(Subject());
 }

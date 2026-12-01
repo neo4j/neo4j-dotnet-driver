@@ -16,6 +16,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text.Json;
 using FluentAssertions;
 using Moq;
@@ -32,6 +33,13 @@ public class QueryApiPrimitiveCodecTests
 {
     private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiPrimitiveCodec>();
 
+    public QueryApiPrimitiveCodecTests()
+    {
+        _autoMocker.StubEnvelopes()
+            .Setup(x => x.FormatFloat(It.IsAny<double>()))
+            .Returns((double value) => $"formatted:{value.ToString(CultureInfo.InvariantCulture)}");
+    }
+
     private QueryApiPrimitiveCodec Subject() => _autoMocker.CreateInstance<QueryApiPrimitiveCodec>();
 
     public static IEnumerable<object?[]> WriteCases() =>
@@ -40,10 +48,11 @@ public class QueryApiPrimitiveCodecTests
         [true, "Boolean", "true"],
         [42L, "Integer", "\"42\""],
         [7, "Integer", "\"7\""],
-        [3.5, "Float", "\"3.5\""],
+        [3.5, "Float", "\"formatted:3.5\""],
+        [1.5f, "Float", "\"formatted:1.5\""],
         ["hi", "String", "\"hi\""],
         [(byte)7, "Integer", "\"7\""],
-        [1.5m, "Float", "\"1.5\""],
+        [1.5m, "Float", "\"formatted:1.5\""],
         ['x', "String", "\"x\""]
     ];
 
@@ -80,7 +89,6 @@ public class QueryApiPrimitiveCodecTests
         ["""{"$type":"Null","_value":null}""", null],
         ["""{"$type":"Boolean","_value":false}""", false],
         ["""{"$type":"Integer","_value":"42"}""", 42L],
-        ["""{"$type":"Float","_value":"3.5"}""", 3.5],
         ["""{"$type":"String","_value":"hi"}""", "hi"]
     ];
 
@@ -91,6 +99,17 @@ public class QueryApiPrimitiveCodecTests
         using var document = JsonDocument.Parse(json);
         var result = Subject().Read(document.RootElement, Mock.Of<IJsonValueDecoder>());
         result.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Read_Float_ReturnsWhatTheValueFormatParses()
+    {
+        _autoMocker.GetMock<IQueryApiValueFormat>().Setup(x => x.ParseFloat("wire-float")).Returns(7.25);
+        using var document = JsonDocument.Parse("""{"$type":"Float","_value":"wire-float"}""");
+
+        var result = Subject().Read(document.RootElement, Mock.Of<IJsonValueDecoder>());
+
+        result.Should().Be(7.25);
     }
 
     [Fact]

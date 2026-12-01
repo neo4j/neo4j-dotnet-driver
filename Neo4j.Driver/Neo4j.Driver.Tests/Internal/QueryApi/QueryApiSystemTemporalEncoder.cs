@@ -26,9 +26,9 @@ internal static class QueryApiSystemTemporalEncoder
     {
         IQueryApiTypeCodec[] codecs =
         [
-            new QueryApiLocalDateTimeCodec(),
-            new QueryApiLocalTimeCodec(),
-            new QueryApiOffsetDateTimeCodec(),
+            new QueryApiLocalDateTimeCodec(new QueryApiTemporalFormat(), new QueryApiValueFormat()),
+            new QueryApiLocalTimeCodec(new QueryApiTemporalFormat(), new QueryApiValueFormat()),
+            new QueryApiOffsetDateTimeCodec(new QueryApiTemporalFormat(), new QueryApiValueFormat()),
             subject
         ];
 

@@ -37,6 +37,8 @@ internal static class QueryApiCommonBindings
             .Bind<IJsonValueEncoder>().To<JsonValueEncoder>()
             .Bind<IQueryApiJsonSerializer>().Bind<IJsonDeserializer>().To<QueryApiJsonSerializer>()
             .Bind<IQueryApiWriteCodecSelector>().To<QueryApiWriteCodecSelector>()
+            .Bind<IQueryApiTemporalFormat>().To<QueryApiTemporalFormat>()
+            .Bind<IQueryApiValueFormat>().To<QueryApiValueFormat>()
             .Bind<IQueryApiLegacyIdReader>().To<QueryApiLegacyIdReader>()
             .Bind<IRequiredMediaVersionCalculator>().To<RequiredMediaVersionCalculator>()
 

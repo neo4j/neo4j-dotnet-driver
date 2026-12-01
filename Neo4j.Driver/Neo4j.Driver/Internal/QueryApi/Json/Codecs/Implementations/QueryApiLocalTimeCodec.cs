@@ -12,48 +12,46 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-
 #nullable enable
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
-using static Neo4j.Driver.Internal.QueryApi.QueryApiCodecHelper;
-using static Neo4j.Driver.Internal.QueryApi.QueryApiTemporalCodecHelper;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class QueryApiLocalTimeCodec : IQueryApiTypeCodec
 {
-    private static readonly Regex LocalTimeRegex =
-        new("^" + TimePattern + "$", RegexOptions.Compiled);
+    private readonly IQueryApiTemporalFormat _temporalFormat;
+    private readonly IQueryApiValueFormat _valueFormat;
 
-    public bool CanRead(string typeName) => typeName == "LocalTime";
+    public QueryApiLocalTimeCodec(IQueryApiTemporalFormat temporalFormat, IQueryApiValueFormat valueFormat)
+    {
+        _temporalFormat = temporalFormat;
+        _valueFormat = valueFormat;
+    }
+
+    public bool CanRead(string typeName)
+    {
+        return typeName == "LocalTime";
+    }
 
     public object? Read(JsonElement element, IJsonValueDecoder recurse)
     {
         var value = element.GetProperty("_value").GetString()
             ?? throw new ProtocolException("LocalTime value was null.");
 
-        var match = LocalTimeRegex.Match(value);
-        if (!match.Success)
-        {
-            throw new ProtocolException($"LocalTime value '{value}' is not a valid ISO-8601 time.");
-        }
-
-        return new LocalTime(
-            ParseInt(match.Groups["hour"]),
-            ParseInt(match.Groups["minute"]),
-            ParseOptionalInt(match.Groups["second"]),
-            ParseFractionAsNanoseconds(match.Groups["fraction"]));
+        return _temporalFormat.ParseLocalTime(value)
+            ?? throw new ProtocolException($"LocalTime value '{value}' is not a valid ISO-8601 time.");
     }
 
-    public bool CanWrite(object? value) => value is LocalTime;
+    public bool CanWrite(object? value)
+    {
+        return value is LocalTime;
+    }
 
     public JsonNode? Write(object? value, IJsonValueEncoder recurse)
     {
-        var time = (LocalTime)value!;
-        var text = FormatTime(time.Hour, time.Minute, time.Second, time.Nanosecond);
-        return CreateTypedEnvelope("LocalTime", JsonValue.Create(text));
+        var text = _temporalFormat.FormatLocalTime((LocalTime)value!);
+        return _valueFormat.CreateTypedEnvelope("LocalTime", JsonValue.Create(text));
     }
 }

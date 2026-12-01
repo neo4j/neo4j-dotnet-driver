@@ -12,37 +12,36 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-
 #nullable enable
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
-using static Neo4j.Driver.Internal.QueryApi.QueryApiCodecHelper;
-using static Neo4j.Driver.Internal.QueryApi.QueryApiTemporalCodecHelper;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class QueryApiOffsetDateTimeCodec : IQueryApiTypeCodec
 {
-    private static readonly Regex OffsetDateTimeRegex =
-        new("^" + DatePattern + "T" + TimePattern + OffsetPattern + "$", RegexOptions.Compiled);
+    private readonly IQueryApiTemporalFormat _temporalFormat;
+    private readonly IQueryApiValueFormat _valueFormat;
 
-    public bool CanRead(string typeName) => typeName == "OffsetDateTime";
+    public QueryApiOffsetDateTimeCodec(IQueryApiTemporalFormat temporalFormat, IQueryApiValueFormat valueFormat)
+    {
+        _temporalFormat = temporalFormat;
+        _valueFormat = valueFormat;
+    }
+
+    public bool CanRead(string typeName)
+    {
+        return typeName == "OffsetDateTime";
+    }
 
     public object? Read(JsonElement element, IJsonValueDecoder recurse)
     {
         var value = element.GetProperty("_value").GetString()
             ?? throw new ProtocolException("OffsetDateTime value was null.");
 
-        var match = OffsetDateTimeRegex.Match(value);
-        if (!match.Success)
-        {
-            throw new ProtocolException($"OffsetDateTime value '{value}' is not a valid ISO-8601 offset date-time.");
-        }
-
-        var (utcSeconds, nanoseconds, offsetSeconds) = ParseUtcInstant(match);
-        return new ZonedDateTime(utcSeconds, nanoseconds, Zone.Of(offsetSeconds));
+        return _temporalFormat.ParseOffsetDateTime(value)
+            ?? throw new ProtocolException($"OffsetDateTime value '{value}' is not a valid ISO-8601 offset date-time.");
     }
 
     public bool CanWrite(object? value)
@@ -52,10 +51,7 @@ internal class QueryApiOffsetDateTimeCodec : IQueryApiTypeCodec
 
     public JsonNode? Write(object? value, IJsonValueEncoder recurse)
     {
-        var dateTime = (ZonedDateTime)value!;
-        var date = FormatDate(dateTime.Year, dateTime.Month, dateTime.Day);
-        var time = FormatTime(dateTime.Hour, dateTime.Minute, dateTime.Second, dateTime.Nanosecond);
-        var offset = FormatOffset(dateTime.OffsetSeconds);
-        return CreateTypedEnvelope("OffsetDateTime", JsonValue.Create($"{date}T{time}{offset}"));
+        var text = _temporalFormat.FormatOffsetDateTime((ZonedDateTime)value!);
+        return _valueFormat.CreateTypedEnvelope("OffsetDateTime", JsonValue.Create(text));
     }
 }

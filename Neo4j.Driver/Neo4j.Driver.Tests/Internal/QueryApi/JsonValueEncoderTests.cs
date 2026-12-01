@@ -83,7 +83,7 @@ public class JsonValueEncoderTests
     public void Encode_Vector_UsesVectorCodec_NotListCodec()
     {
         var vector = Vector.Create(new sbyte[] { 1, -2, 127 });
-        var subject = Subject(new QueryApiListCodec(), new QueryApiVectorCodec());
+        var subject = Subject(new QueryApiListCodec(new QueryApiValueFormat()), new QueryApiVectorCodec(new QueryApiValueFormat()));
 
         var node = subject.Encode(vector);
 

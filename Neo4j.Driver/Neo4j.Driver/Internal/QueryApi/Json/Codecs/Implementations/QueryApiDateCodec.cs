@@ -12,46 +12,46 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-
 #nullable enable
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
-using static Neo4j.Driver.Internal.QueryApi.QueryApiCodecHelper;
-using static Neo4j.Driver.Internal.QueryApi.QueryApiTemporalCodecHelper;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class QueryApiDateCodec : IQueryApiTypeCodec
 {
-    private static readonly Regex DateRegex =
-        new("^" + DatePattern + "$", RegexOptions.Compiled);
+    private readonly IQueryApiTemporalFormat _temporalFormat;
+    private readonly IQueryApiValueFormat _valueFormat;
 
-    public bool CanRead(string typeName) => typeName == "Date";
+    public QueryApiDateCodec(IQueryApiTemporalFormat temporalFormat, IQueryApiValueFormat valueFormat)
+    {
+        _temporalFormat = temporalFormat;
+        _valueFormat = valueFormat;
+    }
+
+    public bool CanRead(string typeName)
+    {
+        return typeName == "Date";
+    }
 
     public object? Read(JsonElement element, IJsonValueDecoder recurse)
     {
         var value = element.GetProperty("_value").GetString()
             ?? throw new ProtocolException("Date value was null.");
 
-        var match = DateRegex.Match(value);
-        if (!match.Success)
-        {
-            throw new ProtocolException($"Date value '{value}' is not a valid ISO-8601 date.");
-        }
-
-        return new LocalDate(
-            ParseInt(match.Groups["year"]),
-            ParseInt(match.Groups["month"]),
-            ParseInt(match.Groups["day"]));
+        return _temporalFormat.ParseDate(value)
+            ?? throw new ProtocolException($"Date value '{value}' is not a valid ISO-8601 date.");
     }
 
-    public bool CanWrite(object? value) => value is LocalDate;
+    public bool CanWrite(object? value)
+    {
+        return value is LocalDate;
+    }
 
     public JsonNode? Write(object? value, IJsonValueEncoder recurse)
     {
-        var date = (LocalDate)value!;
-        return CreateTypedEnvelope("Date", JsonValue.Create(FormatDate(date.Year, date.Month, date.Day)));
+        var text = _temporalFormat.FormatDate((LocalDate)value!);
+        return _valueFormat.CreateTypedEnvelope("Date", JsonValue.Create(text));
     }
 }

@@ -19,12 +19,18 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using static Neo4j.Driver.Internal.QueryApi.QueryApiCodecHelper;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class QueryApiPointCodec : IQueryApiTypeCodec
 {
+    private readonly IQueryApiValueFormat _valueFormat;
+
+    public QueryApiPointCodec(IQueryApiValueFormat valueFormat)
+    {
+        _valueFormat = valueFormat;
+    }
+
     // one signed coordinate: decimal, Infinity or NaN
     private const string Float = @"[-+]?(?:Infinity|NaN|(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)";
 
@@ -48,11 +54,11 @@ internal class QueryApiPointCodec : IQueryApiTypeCodec
         }
 
         var srId = int.Parse(match.Groups["srid"].Value, CultureInfo.InvariantCulture);
-        var x = ParseFloat(match.Groups["x"].Value);
-        var y = ParseFloat(match.Groups["y"].Value);
+        var x = _valueFormat.ParseFloat(match.Groups["x"].Value);
+        var y = _valueFormat.ParseFloat(match.Groups["y"].Value);
 
         return match.Groups["z"].Success
-            ? new Point(srId, x, y, ParseFloat(match.Groups["z"].Value))
+            ? new Point(srId, x, y, _valueFormat.ParseFloat(match.Groups["z"].Value))
             : new Point(srId, x, y);
     }
 
@@ -65,10 +71,12 @@ internal class QueryApiPointCodec : IQueryApiTypeCodec
     {
         var point = (Point)value!;
         var srId = point.SrId.ToString(CultureInfo.InvariantCulture);
+        var x = _valueFormat.FormatFloat(point.X);
+        var y = _valueFormat.FormatFloat(point.Y);
         var wire = point.Dimension == Point.ThreeD
-            ? $"SRID={srId};POINT Z ({FormatFloat(point.X)} {FormatFloat(point.Y)} {FormatFloat(point.Z)})"
-            : $"SRID={srId};POINT ({FormatFloat(point.X)} {FormatFloat(point.Y)})";
+            ? $"SRID={srId};POINT Z ({x} {y} {_valueFormat.FormatFloat(point.Z)})"
+            : $"SRID={srId};POINT ({x} {y})";
 
-        return CreateTypedEnvelope("Point", JsonValue.Create(wire));
+        return _valueFormat.CreateTypedEnvelope("Point", JsonValue.Create(wire));
     }
 }

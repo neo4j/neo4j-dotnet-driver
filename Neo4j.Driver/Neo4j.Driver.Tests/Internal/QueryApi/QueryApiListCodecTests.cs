@@ -20,7 +20,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentAssertions;
 using Moq;
+using Moq.AutoMock;
 using Neo4j.Driver.Internal.QueryApi;
+using Neo4j.Driver.Tests.Internal.Core;
 using Xunit;
 
 using static Neo4j.Driver.Tests.Internal.QueryApi.QueryApiCodecAssert;
@@ -29,7 +31,14 @@ namespace Neo4j.Driver.Tests.Internal.QueryApi;
 
 public class QueryApiListCodecTests
 {
-    private readonly QueryApiListCodec _subject = new();
+    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiListCodec>();
+    private readonly QueryApiListCodec _subject;
+
+    public QueryApiListCodecTests()
+    {
+        _autoMocker.StubEnvelopes();
+        _subject = _autoMocker.CreateInstance<QueryApiListCodec>();
+    }
 
     [Fact]
     public void CanRead_CorrectTypes() => CanRead(_subject, "List");

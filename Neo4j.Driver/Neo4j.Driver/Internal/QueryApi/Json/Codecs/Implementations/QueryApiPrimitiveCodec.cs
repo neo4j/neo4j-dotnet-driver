@@ -20,7 +20,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using static Neo4j.Driver.Internal.QueryApi.QueryApiCodecHelper;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
@@ -30,10 +29,12 @@ internal class QueryApiPrimitiveCodec : IQueryApiTypeCodec
         ["Null", "Boolean", "Integer", "Float", "String", "Base64", "Unsupported"];
 
     private readonly IBase64Codec _base64Codec;
+    private readonly IQueryApiValueFormat _valueFormat;
 
-    public QueryApiPrimitiveCodec(IBase64Codec base64Codec)
+    public QueryApiPrimitiveCodec(IBase64Codec base64Codec, IQueryApiValueFormat valueFormat)
     {
         _base64Codec = base64Codec;
+        _valueFormat = valueFormat;
     }
 
     public bool CanRead(string typeName) => ReadableTypes.Contains(typeName);
@@ -48,7 +49,7 @@ internal class QueryApiPrimitiveCodec : IQueryApiTypeCodec
             "Null" => null,
             "Boolean" => value.GetBoolean(),
             "Integer" => long.Parse(value.GetString()!, CultureInfo.InvariantCulture),
-            "Float" => ParseFloat(value.GetString()!),
+            "Float" => _valueFormat.ParseFloat(value.GetString()!),
             "String" => value.GetString(),
             "Base64" => _base64Codec.Decode(value.GetString()!),
             "Unsupported" => new UnsupportedType("Unsupported", 0, 0, value.GetString()!),
@@ -73,15 +74,15 @@ internal class QueryApiPrimitiveCodec : IQueryApiTypeCodec
     {
         return value switch
         {
-            null => CreateTypedEnvelope("Null", null),
-            bool b => CreateTypedEnvelope("Boolean", JsonValue.Create(b)),
-            double d => CreateTypedEnvelope("Float", JsonValue.Create(FormatFloat(d))),
-            float f => CreateTypedEnvelope("Float", JsonValue.Create(FormatFloat(f))),
-            decimal m => CreateTypedEnvelope("Float", JsonValue.Create(FormatFloat(Convert.ToDouble(m)))),
-            long or int or short or sbyte or byte => CreateTypedEnvelope("Integer", JsonValue.Create(FormatInteger(value))),
-            char c => CreateTypedEnvelope("String", JsonValue.Create(c.ToString())),
-            string s => CreateTypedEnvelope("String", JsonValue.Create(s)),
-            byte[] bytes => CreateTypedEnvelope("Base64", JsonValue.Create(_base64Codec.Encode(bytes))),
+            null => _valueFormat.CreateTypedEnvelope("Null", null),
+            bool b => _valueFormat.CreateTypedEnvelope("Boolean", JsonValue.Create(b)),
+            double d => _valueFormat.CreateTypedEnvelope("Float", JsonValue.Create(_valueFormat.FormatFloat(d))),
+            float f => _valueFormat.CreateTypedEnvelope("Float", JsonValue.Create(_valueFormat.FormatFloat(f))),
+            decimal m => _valueFormat.CreateTypedEnvelope("Float", JsonValue.Create(_valueFormat.FormatFloat(Convert.ToDouble(m)))),
+            long or int or short or sbyte or byte => _valueFormat.CreateTypedEnvelope("Integer", JsonValue.Create(FormatInteger(value))),
+            char c => _valueFormat.CreateTypedEnvelope("String", JsonValue.Create(c.ToString())),
+            string s => _valueFormat.CreateTypedEnvelope("String", JsonValue.Create(s)),
+            byte[] bytes => _valueFormat.CreateTypedEnvelope("Base64", JsonValue.Create(_base64Codec.Encode(bytes))),
             _ => throw new InvalidOperationException($"Unsupported type: {value.GetType().Name}")
         };
     }

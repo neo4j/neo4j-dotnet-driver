@@ -12,21 +12,23 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-
 #nullable enable
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
-using static Neo4j.Driver.Internal.QueryApi.QueryApiCodecHelper;
-using static Neo4j.Driver.Internal.QueryApi.QueryApiTemporalCodecHelper;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class QueryApiLocalDateTimeCodec : IQueryApiTypeCodec
 {
-    private static readonly Regex LocalDateTimeRegex =
-        new("^" + DatePattern + "T" + TimePattern + "$", RegexOptions.Compiled);
+    private readonly IQueryApiTemporalFormat _temporalFormat;
+    private readonly IQueryApiValueFormat _valueFormat;
+
+    public QueryApiLocalDateTimeCodec(IQueryApiTemporalFormat temporalFormat, IQueryApiValueFormat valueFormat)
+    {
+        _temporalFormat = temporalFormat;
+        _valueFormat = valueFormat;
+    }
 
     public bool CanRead(string typeName)
     {
@@ -38,29 +40,18 @@ internal class QueryApiLocalDateTimeCodec : IQueryApiTypeCodec
         var value = element.GetProperty("_value").GetString()
             ?? throw new ProtocolException("LocalDateTime value was null.");
 
-        var match = LocalDateTimeRegex.Match(value);
-        if (!match.Success)
-        {
-            throw new ProtocolException($"LocalDateTime value '{value}' is not a valid ISO-8601 date-time.");
-        }
-
-        return new LocalDateTime(
-            ParseInt(match.Groups["year"]),
-            ParseInt(match.Groups["month"]),
-            ParseInt(match.Groups["day"]),
-            ParseInt(match.Groups["hour"]),
-            ParseInt(match.Groups["minute"]),
-            ParseOptionalInt(match.Groups["second"]),
-            ParseFractionAsNanoseconds(match.Groups["fraction"]));
+        return _temporalFormat.ParseLocalDateTime(value)
+            ?? throw new ProtocolException($"LocalDateTime value '{value}' is not a valid ISO-8601 date-time.");
     }
 
-    public bool CanWrite(object? value) => value is LocalDateTime;
+    public bool CanWrite(object? value)
+    {
+        return value is LocalDateTime;
+    }
 
     public JsonNode? Write(object? value, IJsonValueEncoder recurse)
     {
-        var dateTime = (LocalDateTime)value!;
-        var date = FormatDate(dateTime.Year, dateTime.Month, dateTime.Day);
-        var time = FormatTime(dateTime.Hour, dateTime.Minute, dateTime.Second, dateTime.Nanosecond);
-        return CreateTypedEnvelope("LocalDateTime", JsonValue.Create($"{date}T{time}"));
+        var text = _temporalFormat.FormatLocalDateTime((LocalDateTime)value!);
+        return _valueFormat.CreateTypedEnvelope("LocalDateTime", JsonValue.Create(text));
     }
 }

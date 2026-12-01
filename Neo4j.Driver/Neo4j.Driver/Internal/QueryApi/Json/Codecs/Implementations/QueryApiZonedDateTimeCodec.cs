@@ -12,21 +12,23 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-
 #nullable enable
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
-using static Neo4j.Driver.Internal.QueryApi.QueryApiCodecHelper;
-using static Neo4j.Driver.Internal.QueryApi.QueryApiTemporalCodecHelper;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class QueryApiZonedDateTimeCodec : IQueryApiTypeCodec
 {
-    private static readonly Regex ZonedDateTimeRegex =
-        new("^" + DatePattern + "T" + TimePattern + OffsetPattern + ZonePattern + "$", RegexOptions.Compiled);
+    private readonly IQueryApiTemporalFormat _temporalFormat;
+    private readonly IQueryApiValueFormat _valueFormat;
+
+    public QueryApiZonedDateTimeCodec(IQueryApiTemporalFormat temporalFormat, IQueryApiValueFormat valueFormat)
+    {
+        _temporalFormat = temporalFormat;
+        _valueFormat = valueFormat;
+    }
 
     public bool CanRead(string typeName)
     {
@@ -38,14 +40,8 @@ internal class QueryApiZonedDateTimeCodec : IQueryApiTypeCodec
         var value = element.GetProperty("_value").GetString()
             ?? throw new ProtocolException("ZonedDateTime value was null.");
 
-        var match = ZonedDateTimeRegex.Match(value);
-        if (!match.Success)
-        {
-            throw new ProtocolException($"ZonedDateTime value '{value}' is not a valid ISO-8601 zoned date-time.");
-        }
-
-        var (utcSeconds, nanoseconds, _) = ParseUtcInstant(match);
-        return new ZonedDateTime(utcSeconds, nanoseconds, Zone.Of(match.Groups["zone"].Value));
+        return _temporalFormat.ParseZonedDateTime(value)
+            ?? throw new ProtocolException($"ZonedDateTime value '{value}' is not a valid ISO-8601 zoned date-time.");
     }
 
     public bool CanWrite(object? value)
@@ -55,11 +51,7 @@ internal class QueryApiZonedDateTimeCodec : IQueryApiTypeCodec
 
     public JsonNode? Write(object? value, IJsonValueEncoder recurse)
     {
-        var dateTime = (ZonedDateTime)value!;
-        var date = FormatDate(dateTime.Year, dateTime.Month, dateTime.Day);
-        var time = FormatTime(dateTime.Hour, dateTime.Minute, dateTime.Second, dateTime.Nanosecond);
-        var offset = FormatOffset(dateTime.OffsetSeconds);
-        var zoneId = ((ZoneId)dateTime.Zone).Id;
-        return CreateTypedEnvelope("ZonedDateTime", JsonValue.Create($"{date}T{time}{offset}[{zoneId}]"));
+        var text = _temporalFormat.FormatZonedDateTime((ZonedDateTime)value!);
+        return _valueFormat.CreateTypedEnvelope("ZonedDateTime", JsonValue.Create(text));
     }
 }

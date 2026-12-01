@@ -12,14 +12,15 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-
 #nullable enable
 
-using System.Collections.Generic;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using FluentAssertions;
 using Moq;
+using Moq.AutoMock;
 using Neo4j.Driver.Internal.QueryApi;
+using Neo4j.Driver.Tests.Internal.Core;
 using Xunit;
 using static Neo4j.Driver.Tests.Internal.QueryApi.QueryApiCodecAssert;
 
@@ -27,65 +28,57 @@ namespace Neo4j.Driver.Tests.Internal.QueryApi;
 
 public class QueryApiOffsetDateTimeCodecTests
 {
-    private readonly QueryApiOffsetDateTimeCodec _subject = new();
+    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiOffsetDateTimeCodec>();
 
-    public static IEnumerable<object[]> RoundTripCases() =>
-    [
-        [new ZonedDateTime(2025, 1, 1, 13, 45, 30, 123456789, Zone.Of(3600)), "2025-01-01T13:45:30.123456789+01:00"],
-        [new ZonedDateTime(2025, 1, 1, 0, 0, 0, 0, Zone.Of(0)), "2025-01-01T00:00:00Z"],
-        [new ZonedDateTime(2025, 6, 15, 23, 59, 59, 999999999, Zone.Of(-39600)), "2025-06-15T23:59:59.999999999-11:00"],
-        [new ZonedDateTime(2025, 1, 1, 12, 0, 0, 0, Zone.Of(50400)), "2025-01-01T12:00:00+14:00"],
-        [new ZonedDateTime(2025, 1, 1, 13, 45, 30, 0, Zone.Of(3661)), "2025-01-01T13:45:30+01:01:01"]
-    ];
+    private QueryApiOffsetDateTimeCodec Subject() => _autoMocker.CreateInstance<QueryApiOffsetDateTimeCodec>();
 
-    public static IEnumerable<object[]> ReadOnlyCases() =>
-    [
-        ["2025-01-01T13:45+01:00", new ZonedDateTime(2025, 1, 1, 13, 45, 0, 0, Zone.Of(3600))],
-        ["2025-01-01T13:45:30+0100", new ZonedDateTime(2025, 1, 1, 13, 45, 30, 0, Zone.Of(3600))],
-        ["2025-01-01T00:00:00+00:00", new ZonedDateTime(2025, 1, 1, 0, 0, 0, 0, Zone.Of(0))],
-        ["2025-01-01T08:09:10.5Z", new ZonedDateTime(2025, 1, 1, 8, 9, 10, 500000000, Zone.Of(0))]
-    ];
-
-    [Theory]
-    [MemberData(nameof(RoundTripCases))]
-    public void Write_ReturnsTypedEnvelope(ZonedDateTime value, string expectedValue)
+    [Fact]
+    public void Write_WrapsWhatTheTemporalFormatProduces_InATypedEnvelope()
     {
-        var result = _subject.Write(value, Mock.Of<IJsonValueEncoder>())!;
+        var value = new ZonedDateTime(2024, 2, 29, 13, 45, 30, 0, Zone.Of(3600));
+        _autoMocker.GetMock<IQueryApiTemporalFormat>().Setup(x => x.FormatOffsetDateTime(value)).Returns("formatted");
+        var envelope = new JsonObject();
+        _autoMocker.GetMock<IQueryApiValueFormat>()
+            .Setup(x => x.CreateTypedEnvelope("OffsetDateTime", It.Is<JsonNode?>(n => n!.GetValue<string>() == "formatted")))
+            .Returns(envelope);
 
-        result["$type"]!.GetValue<string>().Should().Be("OffsetDateTime");
-        result["_value"]!.GetValue<string>().Should().Be(expectedValue);
+        var result = Subject().Write(value, Mock.Of<IJsonValueEncoder>());
+
+        result.Should().BeSameAs(envelope);
     }
 
-    [Theory]
-    [MemberData(nameof(RoundTripCases))]
-    public void Read_ReturnsZonedDateTime(ZonedDateTime expected, string wireValue)
+    [Fact]
+    public void Read_ReturnsWhatTheTemporalFormatParses()
     {
-        Read(wireValue).Should().Be(expected);
+        var parsed = new ZonedDateTime(2024, 2, 29, 13, 45, 30, 0, Zone.Of(3600));
+        _autoMocker.GetMock<IQueryApiTemporalFormat>().Setup(x => x.ParseOffsetDateTime("wire")).Returns(parsed);
+        using var document = JsonDocument.Parse("""{"$type":"OffsetDateTime","_value":"wire"}""");
+
+        var result = Subject().Read(document.RootElement, Mock.Of<IJsonValueDecoder>());
+
+        result.Should().BeSameAs(parsed);
     }
 
-    [Theory]
-    [MemberData(nameof(ReadOnlyCases))]
-    public void Read_AcceptsLenientForms(string wireValue, ZonedDateTime expected)
+    [Fact]
+    public void Read_Throws_WhenTheTemporalFormatCannotParseTheValue()
     {
-        Read(wireValue).Should().Be(expected);
-    }
+        using var document = JsonDocument.Parse("""{"$type":"OffsetDateTime","_value":"wire"}""");
 
-    private object? Read(string wireValue)
-    {
-        using var document = JsonDocument.Parse($$"""{"$type":"OffsetDateTime","_value":"{{wireValue}}"}""");
-        return _subject.Read(document.RootElement, Mock.Of<IJsonValueDecoder>());
+        var read = () => Subject().Read(document.RootElement, Mock.Of<IJsonValueDecoder>());
+
+        read.Should().Throw<ProtocolException>().Which.Message.Should().Contain("wire");
     }
 
     [Fact]
     public void CanRead_CorrectTypes()
     {
-        CanRead(_subject, "OffsetDateTime");
+        CanRead(Subject(), "OffsetDateTime");
     }
 
     [Fact]
     public void CanWrite_TrueForOffsetZonedDateTime()
     {
-        _subject
+        Subject()
             .CanWrite(new ZonedDateTime(2025, 1, 1, 0, 0, 0, 0, Zone.Of(0)))
             .Should()
             .BeTrue();
@@ -94,7 +87,7 @@ public class QueryApiOffsetDateTimeCodecTests
     [Fact]
     public void CanWrite_FalseForNamedZoneDateTime()
     {
-        _subject
+        Subject()
             .CanWrite(new ZonedDateTime(2025, 1, 1, 0, 0, 0, 0, Zone.Of("Africa/Abidjan")))
             .Should()
             .BeFalse();
@@ -103,6 +96,6 @@ public class QueryApiOffsetDateTimeCodecTests
     [Fact]
     public void CanWrite_FalseForOtherTypes()
     {
-        CanWrite(_subject);
+        CanWrite(Subject());
     }
 }

@@ -21,12 +21,18 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using static Neo4j.Driver.Internal.QueryApi.QueryApiCodecHelper;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class QueryApiMapCodec : IQueryApiContainerCodec
 {
+    private readonly IQueryApiValueFormat _valueFormat;
+
+    public QueryApiMapCodec(IQueryApiValueFormat valueFormat)
+    {
+        _valueFormat = valueFormat;
+    }
+
     public IEnumerable<object?> GetChildValues(object value)
     {
         return Entries(value).Select(entry => entry.Value);
@@ -64,7 +70,7 @@ internal class QueryApiMapCodec : IQueryApiContainerCodec
             obj[KeyAsString(key)] = recurse.Encode(val);
         }
 
-        return CreateTypedEnvelope("Map", obj);
+        return _valueFormat.CreateTypedEnvelope("Map", obj);
     }
 
     private static IEnumerable<(object Key, object? Value)> Entries(object value)

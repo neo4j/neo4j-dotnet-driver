@@ -12,14 +12,15 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-
 #nullable enable
 
-using System.Collections.Generic;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using FluentAssertions;
 using Moq;
+using Moq.AutoMock;
 using Neo4j.Driver.Internal.QueryApi;
+using Neo4j.Driver.Tests.Internal.Core;
 using Xunit;
 using static Neo4j.Driver.Tests.Internal.QueryApi.QueryApiCodecAssert;
 
@@ -27,77 +28,62 @@ namespace Neo4j.Driver.Tests.Internal.QueryApi;
 
 public class QueryApiDurationCodecTests
 {
-    private readonly QueryApiDurationCodec _subject = new();
+    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiDurationCodec>();
 
-    public static IEnumerable<object[]> RoundTripCases() =>
-    [
-        [new Duration(0, 0, 0, 0), "P0M0DT0S"],
-        [new Duration(1, 2, 3, 4), "P1M2DT3.000000004S"],
-        [new Duration(-1, -2, -3, 0), "P-1M-2DT-3S"],
-        [new Duration(0, 0, -1, 1), "P0M0DT-0.999999999S"],
-        [new Duration(0, 0, -4, 500000000), "P0M0DT-3.500000000S"],
-        [new Duration(5, 0, 0, 123456000), "P5M0DT0.123456000S"],
-        [new Duration(0, 0, long.MaxValue, 0), "P0M0DT9223372036854775807S"],
-        [new Duration(0, 0, long.MinValue, 0), "P0M0DT-9223372036854775808S"]
-    ];
+    private QueryApiDurationCodec Subject() => _autoMocker.CreateInstance<QueryApiDurationCodec>();
 
-    public static IEnumerable<object[]> ReadOnlyCases() =>
-    [
-        ["PT0S", new Duration(0, 0, 0, 0)],
-        ["P1Y", new Duration(12, 0, 0, 0)],
-        ["P1W", new Duration(0, 7, 0, 0)],
-        ["P1M2DT3S", new Duration(1, 2, 3, 0)],
-        ["PT1H1M1S", new Duration(0, 0, 3661, 0)],
-        ["PT1.5S", new Duration(0, 0, 1, 500000000)],
-        ["PT-3.5S", new Duration(0, 0, -4, 500000000)],
-        ["PT0,123456789S", new Duration(0, 0, 0, 123456789)]
-    ];
-
-    [Theory]
-    [MemberData(nameof(RoundTripCases))]
-    public void Write_ReturnsTypedEnvelope(Duration value, string expectedValue)
+    [Fact]
+    public void Write_WrapsWhatTheTemporalFormatProduces_InATypedEnvelope()
     {
-        var result = _subject.Write(value, Mock.Of<IJsonValueEncoder>())!;
+        var value = new Duration(1, 2, 3, 4);
+        _autoMocker.GetMock<IQueryApiTemporalFormat>().Setup(x => x.FormatDuration(value)).Returns("formatted");
+        var envelope = new JsonObject();
+        _autoMocker.GetMock<IQueryApiValueFormat>()
+            .Setup(x => x.CreateTypedEnvelope("Duration", It.Is<JsonNode?>(n => n!.GetValue<string>() == "formatted")))
+            .Returns(envelope);
 
-        result["$type"]!.GetValue<string>().Should().Be("Duration");
-        result["_value"]!.GetValue<string>().Should().Be(expectedValue);
+        var result = Subject().Write(value, Mock.Of<IJsonValueEncoder>());
+
+        result.Should().BeSameAs(envelope);
     }
 
-    [Theory]
-    [MemberData(nameof(RoundTripCases))]
-    public void Read_ReturnsDuration(Duration expected, string wireValue)
+    [Fact]
+    public void Read_ReturnsWhatTheTemporalFormatParses()
     {
-        Read(wireValue).Should().Be(expected);
+        var parsed = new Duration(1, 2, 3, 4);
+        _autoMocker.GetMock<IQueryApiTemporalFormat>().Setup(x => x.ParseDuration("wire")).Returns(parsed);
+        using var document = JsonDocument.Parse("""{"$type":"Duration","_value":"wire"}""");
+
+        var result = Subject().Read(document.RootElement, Mock.Of<IJsonValueDecoder>());
+
+        result.Should().BeSameAs(parsed);
     }
 
-    [Theory]
-    [MemberData(nameof(ReadOnlyCases))]
-    public void Read_AcceptsLenientForms(string wireValue, Duration expected)
+    [Fact]
+    public void Read_Throws_WhenTheTemporalFormatCannotParseTheValue()
     {
-        Read(wireValue).Should().Be(expected);
-    }
+        using var document = JsonDocument.Parse("""{"$type":"Duration","_value":"wire"}""");
 
-    private object? Read(string wireValue)
-    {
-        using var document = JsonDocument.Parse($$"""{"$type":"Duration","_value":"{{wireValue}}"}""");
-        return _subject.Read(document.RootElement, Mock.Of<IJsonValueDecoder>());
+        var read = () => Subject().Read(document.RootElement, Mock.Of<IJsonValueDecoder>());
+
+        read.Should().Throw<ProtocolException>().Which.Message.Should().Contain("wire");
     }
 
     [Fact]
     public void CanRead_CorrectTypes()
     {
-        CanRead(_subject, "Duration");
+        CanRead(Subject(), "Duration");
     }
 
     [Fact]
     public void CanWrite_TrueForDuration()
     {
-        _subject.CanWrite(new Duration(0, 0, 0, 0)).Should().BeTrue();
+        Subject().CanWrite(new Duration(0, 0, 0, 0)).Should().BeTrue();
     }
 
     [Fact]
     public void CanWrite_FalseForOtherTypes()
     {
-        CanWrite(_subject);
+        CanWrite(Subject());
     }
 }

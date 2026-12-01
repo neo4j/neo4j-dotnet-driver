@@ -37,8 +37,8 @@ public class RequiredMediaVersionCalculatorTests
             [
                 new FakeCodec(ClassicValue1_0, QueryApiMediaVersion.V1_0),
                 new FakeCodec(ValueThatRequires1_1, QueryApiMediaVersion.V1_1),
-                new QueryApiListCodec(),
-                new QueryApiMapCodec()
+                new QueryApiListCodec(new QueryApiValueFormat()),
+                new QueryApiMapCodec(new QueryApiValueFormat())
             ]));
     }
 
@@ -110,7 +110,7 @@ public class RequiredMediaVersionCalculatorTests
     public void VectorValue_ReturnsV1_1()
     {
         var calculator = new RequiredMediaVersionCalculator(
-            new QueryApiWriteCodecSelector([new QueryApiVectorCodec()]));
+            new QueryApiWriteCodecSelector([new QueryApiVectorCodec(new QueryApiValueFormat())]));
         var vector = Vector.Create(new sbyte[] { 1, -2, 127 });
 
         calculator.Calculate([vector]).Should().Be(QueryApiMediaVersion.V1_1);
@@ -120,7 +120,7 @@ public class RequiredMediaVersionCalculatorTests
     public void VectorNestedInList_ReturnsV1_1()
     {
         var calculator = new RequiredMediaVersionCalculator(
-            new QueryApiWriteCodecSelector([new QueryApiListCodec(), new QueryApiVectorCodec()]));
+            new QueryApiWriteCodecSelector([new QueryApiListCodec(new QueryApiValueFormat()), new QueryApiVectorCodec(new QueryApiValueFormat())]));
         var vector = Vector.Create(new sbyte[] { 1, -2, 127 });
 
         calculator.Calculate([new List<object?> { vector }]).Should().Be(QueryApiMediaVersion.V1_1);

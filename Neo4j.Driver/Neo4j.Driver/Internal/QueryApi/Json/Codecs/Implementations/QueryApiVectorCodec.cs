@@ -20,12 +20,18 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using static Neo4j.Driver.Internal.QueryApi.QueryApiCodecHelper;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class QueryApiVectorCodec : IQueryApiTypeCodec
 {
+    private readonly IQueryApiValueFormat _valueFormat;
+
+    public QueryApiVectorCodec(IQueryApiValueFormat valueFormat)
+    {
+        _valueFormat = valueFormat;
+    }
+
     private static readonly JsonSerializerOptions CamelCaseOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
@@ -94,7 +100,7 @@ internal class QueryApiVectorCodec : IQueryApiTypeCodec
             ["coordinates"] = coordinates
         };
 
-        return CreateTypedEnvelope("Vector", body);
+        return _valueFormat.CreateTypedEnvelope("Vector", body);
     }
 
     private class JsonVector

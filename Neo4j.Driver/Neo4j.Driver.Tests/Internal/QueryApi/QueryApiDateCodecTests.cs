@@ -12,14 +12,15 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-
 #nullable enable
 
-using System.Collections.Generic;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using FluentAssertions;
 using Moq;
+using Moq.AutoMock;
 using Neo4j.Driver.Internal.QueryApi;
+using Neo4j.Driver.Tests.Internal.Core;
 using Xunit;
 using static Neo4j.Driver.Tests.Internal.QueryApi.QueryApiCodecAssert;
 
@@ -27,51 +28,54 @@ namespace Neo4j.Driver.Tests.Internal.QueryApi;
 
 public class QueryApiDateCodecTests
 {
-    private readonly QueryApiDateCodec _subject = new();
+    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiDateCodec>();
 
-    public static IEnumerable<object[]> DateCases() =>
-    [
-        [new LocalDate(1970, 1, 1), "1970-01-01"],
-        [new LocalDate(2024, 2, 29), "2024-02-29"],
-        [new LocalDate(1, 1, 1), "0001-01-01"],
-        [new LocalDate(9999, 12, 31), "9999-12-31"],
-        [new LocalDate(0, 1, 1), "0000-01-01"],
-        [new LocalDate(-1, 1, 1), "-0001-01-01"],
-        [new LocalDate(-200, 1, 1), "-0200-01-01"],
-        [new LocalDate(-10000, 1, 1), "-10000-01-01"],
-        [new LocalDate(10000, 1, 1), "+10000-01-01"],
-        [new LocalDate(999999, 12, 31), "+999999-12-31"],
-        [new LocalDate(-40000, 2, 29), "-40000-02-29"]
-    ];
+    private QueryApiDateCodec Subject() => _autoMocker.CreateInstance<QueryApiDateCodec>();
 
-    [Theory]
-    [MemberData(nameof(DateCases))]
-    public void Write_ReturnsTypedEnvelope(LocalDate value, string expectedValue)
+    [Fact]
+    public void Write_WrapsWhatTheTemporalFormatProduces_InATypedEnvelope()
     {
-        var result = _subject.Write(value, Mock.Of<IJsonValueEncoder>())!;
+        var value = new LocalDate(2024, 2, 29);
+        _autoMocker.GetMock<IQueryApiTemporalFormat>().Setup(x => x.FormatDate(value)).Returns("formatted");
+        var envelope = new JsonObject();
+        _autoMocker.GetMock<IQueryApiValueFormat>()
+            .Setup(x => x.CreateTypedEnvelope("Date", It.Is<JsonNode?>(n => n!.GetValue<string>() == "formatted")))
+            .Returns(envelope);
 
-        result["$type"]!.GetValue<string>().Should().Be("Date");
-        result["_value"]!.GetValue<string>().Should().Be(expectedValue);
-    }
+        var result = Subject().Write(value, Mock.Of<IJsonValueEncoder>());
 
-    [Theory]
-    [MemberData(nameof(DateCases))]
-    public void Read_ReturnsLocalDate(LocalDate expected, string wireValue)
-    {
-        using var document = JsonDocument.Parse($$"""{"$type":"Date","_value":"{{wireValue}}"}""");
-
-        var result = _subject.Read(document.RootElement, Mock.Of<IJsonValueDecoder>());
-
-        result.Should().Be(expected);
+        result.Should().BeSameAs(envelope);
     }
 
     [Fact]
-    public void CanRead_CorrectTypes() => CanRead(_subject, "Date");
+    public void Read_ReturnsWhatTheTemporalFormatParses()
+    {
+        var parsed = new LocalDate(2024, 2, 29);
+        _autoMocker.GetMock<IQueryApiTemporalFormat>().Setup(x => x.ParseDate("wire")).Returns(parsed);
+        using var document = JsonDocument.Parse("""{"$type":"Date","_value":"wire"}""");
+
+        var result = Subject().Read(document.RootElement, Mock.Of<IJsonValueDecoder>());
+
+        result.Should().BeSameAs(parsed);
+    }
+
+    [Fact]
+    public void Read_Throws_WhenTheTemporalFormatCannotParseTheValue()
+    {
+        using var document = JsonDocument.Parse("""{"$type":"Date","_value":"wire"}""");
+
+        var read = () => Subject().Read(document.RootElement, Mock.Of<IJsonValueDecoder>());
+
+        read.Should().Throw<ProtocolException>().Which.Message.Should().Contain("wire");
+    }
+
+    [Fact]
+    public void CanRead_CorrectTypes() => CanRead(Subject(), "Date");
 
     [Fact]
     public void CanWrite_TrueForLocalDate() =>
-        _subject.CanWrite(new LocalDate(2024, 1, 1)).Should().BeTrue();
+        Subject().CanWrite(new LocalDate(2024, 1, 1)).Should().BeTrue();
 
     [Fact]
-    public void CanWrite_FalseForOtherTypes() => CanWrite(_subject);
+    public void CanWrite_FalseForOtherTypes() => CanWrite(Subject());
 }

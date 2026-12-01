@@ -21,7 +21,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using FluentAssertions;
 using Moq;
+using Moq.AutoMock;
 using Neo4j.Driver.Internal.QueryApi;
+using Neo4j.Driver.Tests.Internal.Core;
 using Xunit;
 using static Neo4j.Driver.Tests.Internal.QueryApi.QueryApiCodecAssert;
 
@@ -29,7 +31,14 @@ namespace Neo4j.Driver.Tests.Internal.QueryApi;
 
 public class QueryApiVectorCodecTests
 {
-    private readonly QueryApiVectorCodec _subject = new();
+    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiVectorCodec>();
+    private readonly QueryApiVectorCodec _subject;
+
+    public QueryApiVectorCodecTests()
+    {
+        _autoMocker.StubEnvelopes();
+        _subject = _autoMocker.CreateInstance<QueryApiVectorCodec>();
+    }
 
     public static IEnumerable<object[]> WriteCases() =>
     [
