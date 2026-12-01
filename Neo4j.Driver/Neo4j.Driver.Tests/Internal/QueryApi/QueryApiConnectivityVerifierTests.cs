@@ -16,7 +16,6 @@
 #nullable enable
 
 using System;
-using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
@@ -60,8 +59,7 @@ public class QueryApiConnectivityVerifierTests
     {
         _autoMocker.GetMock<IJsonDeserializer>()
             .Setup(x => x.DeserializeAsync<QueryApiConnectivityVerifier.DiscoveryResponse>(
-                It.IsAny<Stream>(),
-                JsonNamingPolicy.SnakeCaseLower,
+                It.IsAny<string>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(body);
     }
@@ -200,8 +198,7 @@ public class QueryApiConnectivityVerifierTests
         response.Content = new StringContent("<html>not discovery</html>");
         _autoMocker.GetMock<IJsonDeserializer>()
             .Setup(x => x.DeserializeAsync<QueryApiConnectivityVerifier.DiscoveryResponse>(
-                It.IsAny<Stream>(),
-                JsonNamingPolicy.SnakeCaseLower,
+                It.IsAny<string>(),
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(new JsonException("not json"));
         var unexpected = new ClientException("HTTP 200 GET /: <html>not discovery</html>");
@@ -213,5 +210,17 @@ public class QueryApiConnectivityVerifierTests
         var act = () => subject.VerifyAsync(TestContext.Current.CancellationToken);
 
         (await act.Should().ThrowAsync<ClientException>()).Which.Should().BeSameAs(unexpected);
+    }
+
+    [Fact]
+    public async Task DiscoveryResponse_ReadsTheWireNames()
+    {
+        var serializer = new AutoMocker().CreateInstance<QueryApiJsonSerializer>();
+
+        var body = await serializer.DeserializeAsync<QueryApiConnectivityVerifier.DiscoveryResponse>(
+            """{"query":"http://localhost:7474/query/v2","neo4j_version":"5.18.0"}""",
+            TestContext.Current.CancellationToken);
+
+        body.Should().BeEquivalentTo(ValidDiscovery(neo4jVersion: "5.18.0"));
     }
 }

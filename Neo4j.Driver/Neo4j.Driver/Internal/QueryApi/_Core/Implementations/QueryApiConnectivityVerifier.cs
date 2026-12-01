@@ -18,6 +18,7 @@
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -65,12 +66,11 @@ internal class QueryApiConnectivityVerifier : IConnectivityVerifier
             throw failure;
         }
 
-        var responseContent = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         DiscoveryResponse? body;
         try
         {
             body = await _jsonDeserializer
-                .DeserializeAsync<DiscoveryResponse>(responseContent, JsonNamingPolicy.SnakeCaseLower, cancellationToken)
+                .DeserializeAsync<DiscoveryResponse>(responseText, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (JsonException)
@@ -97,7 +97,10 @@ internal class QueryApiConnectivityVerifier : IConnectivityVerifier
 
     internal class DiscoveryResponse
     {
+        [JsonPropertyName("query")]
         public string? Query { get; init; }
+
+        [JsonPropertyName("neo4j_version")]
         public string? Neo4jVersion { get; init; }
     }
 }
