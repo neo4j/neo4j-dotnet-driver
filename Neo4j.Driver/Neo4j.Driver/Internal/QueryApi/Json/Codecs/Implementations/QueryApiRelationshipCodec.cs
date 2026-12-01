@@ -19,12 +19,18 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Neo4j.Driver.Internal.Types;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class QueryApiRelationshipCodec : IQueryApiTypeCodec
 {
+    private readonly IQueryApiLegacyIdReader _legacyIdReader;
+
+    public QueryApiRelationshipCodec(IQueryApiLegacyIdReader legacyIdReader)
+    {
+        _legacyIdReader = legacyIdReader;
+    }
+
     public bool CanRead(string typeName)
     {
         return typeName == "Relationship";
@@ -52,7 +58,13 @@ internal class QueryApiRelationshipCodec : IQueryApiTypeCodec
             properties[property.Name] = recurse.Decode(property.Value)!;
         }
 
-        return new Relationship(0, elementId, 0, 0, startNodeElementId, endNodeElementId, type, properties);
+        return new QueryApiRelationship(
+            elementId,
+            startNodeElementId,
+            endNodeElementId,
+            type,
+            properties,
+            _legacyIdReader);
     }
 
     public bool CanWrite(object? value)

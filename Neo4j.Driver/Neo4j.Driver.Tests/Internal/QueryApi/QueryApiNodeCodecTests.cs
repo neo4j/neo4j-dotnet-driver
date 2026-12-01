@@ -18,7 +18,9 @@
 using System.Text.Json;
 using FluentAssertions;
 using Moq;
+using Moq.AutoMock;
 using Neo4j.Driver.Internal.QueryApi;
+using Neo4j.Driver.Tests.Internal.Core;
 using Xunit;
 using static Neo4j.Driver.Tests.Internal.QueryApi.QueryApiCodecAssert;
 
@@ -28,7 +30,13 @@ namespace Neo4j.Driver.Tests.Internal.QueryApi;
 
 public class QueryApiNodeCodecTests
 {
-    private readonly QueryApiNodeCodec _subject = new();
+    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiNodeCodec>();
+    private readonly QueryApiNodeCodec _subject;
+
+    public QueryApiNodeCodecTests()
+    {
+        _subject = _autoMocker.CreateInstance<QueryApiNodeCodec>();
+    }
 
     [Fact]
     public void CanRead_CorrectTypes() => CanRead(_subject, "Node");
@@ -65,7 +73,6 @@ public class QueryApiNodeCodecTests
         node.ElementId.Should().Be("node0");
         node.Labels.Should().BeEmpty();
         node.Properties.Should().BeEmpty();
-        node.Id.Should().Be(0);
     }
 
     [Fact]
@@ -103,5 +110,35 @@ public class QueryApiNodeCodecTests
         node.Properties.Should().HaveCount(2);
         node.Properties["name"].Should().Be("Alice");
         node.Properties["age"].Should().Be(42L);
+    }
+
+    private const string NodeJson =
+        """{"$type":"Node","_value":{"_element_id":"4:db:7","_labels":[],"_properties":{}}}""";
+
+    [Fact]
+    public void Read_LegacyId_ComesFromTheLegacyIdReader()
+    {
+        _autoMocker.GetMock<IQueryApiLegacyIdReader>().Setup(x => x.ReadLegacyId("4:db:7")).Returns(7);
+        using var doc = JsonDocument.Parse(NodeJson);
+        var node = (INode)_subject.Read(doc.RootElement, Mock.Of<IJsonValueDecoder>())!;
+
+        var id = node.Id;
+
+        id.Should().Be(7);
+    }
+
+    [Fact]
+    public void Read_WhenTheLegacyIdCannotBeRead_StillDecodes_AndOnlyReadingTheIdThrows()
+    {
+        _autoMocker.GetMock<IQueryApiLegacyIdReader>()
+            .Setup(x => x.ReadLegacyId(It.IsAny<string>()))
+            .Throws(new ProtocolException("no legacy id"));
+        using var doc = JsonDocument.Parse(NodeJson);
+
+        var node = (INode)_subject.Read(doc.RootElement, Mock.Of<IJsonValueDecoder>())!;
+        var readId = () => node.Id;
+
+        node.ElementId.Should().Be("4:db:7");
+        readId.Should().Throw<ProtocolException>();
     }
 }

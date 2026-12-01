@@ -18,7 +18,9 @@
 using System.Text.Json;
 using FluentAssertions;
 using Moq;
+using Moq.AutoMock;
 using Neo4j.Driver.Internal.QueryApi;
+using Neo4j.Driver.Tests.Internal.Core;
 using Xunit;
 using static Neo4j.Driver.Tests.Internal.QueryApi.QueryApiCodecAssert;
 
@@ -28,7 +30,13 @@ namespace Neo4j.Driver.Tests.Internal.QueryApi;
 
 public class QueryApiRelationshipCodecTests
 {
-    private readonly QueryApiRelationshipCodec _subject = new();
+    private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiRelationshipCodec>();
+    private readonly QueryApiRelationshipCodec _subject;
+
+    public QueryApiRelationshipCodecTests()
+    {
+        _subject = _autoMocker.CreateInstance<QueryApiRelationshipCodec>();
+    }
 
     [Fact]
     public void CanRead_CorrectTypes() => CanRead(_subject, "Relationship");
@@ -69,9 +77,6 @@ public class QueryApiRelationshipCodecTests
         relationship.EndNodeElementId.Should().Be("end0");
         relationship.Type.Should().Be("KNOWS");
         relationship.Properties.Should().BeEmpty();
-        relationship.Id.Should().Be(0);
-        relationship.StartNodeId.Should().Be(0);
-        relationship.EndNodeId.Should().Be(0);
     }
 
     [Fact]
@@ -114,5 +119,45 @@ public class QueryApiRelationshipCodecTests
         relationship.Properties.Should().HaveCount(2);
         relationship.Properties["since"].Should().Be(2020L);
         relationship.Properties["active"].Should().Be(true);
+    }
+
+    private const string RelationshipJson =
+        """
+        {"$type":"Relationship","_value":{"_element_id":"5:db:1","_start_node_element_id":"4:db:2",
+        "_end_node_element_id":"4:db:3","_type":"KNOWS","_properties":{}}}
+        """;
+
+    [Fact]
+    public void Read_LegacyIds_ComeFromTheLegacyIdReader()
+    {
+        var reader = _autoMocker.GetMock<IQueryApiLegacyIdReader>();
+        reader.Setup(x => x.ReadLegacyId("5:db:1")).Returns(101);
+        reader.Setup(x => x.ReadLegacyId("4:db:2")).Returns(102);
+        reader.Setup(x => x.ReadLegacyId("4:db:3")).Returns(103);
+        using var doc = JsonDocument.Parse(RelationshipJson);
+        var relationship = (IRelationship)_subject.Read(doc.RootElement, Mock.Of<IJsonValueDecoder>())!;
+
+        var ids = (relationship.Id, relationship.StartNodeId, relationship.EndNodeId);
+
+        ids.Should().Be((101L, 102L, 103L));
+    }
+
+    [Fact]
+    public void Read_WhenTheLegacyIdsCannotBeRead_StillDecodes_AndOnlyReadingAnIdThrows()
+    {
+        _autoMocker.GetMock<IQueryApiLegacyIdReader>()
+            .Setup(x => x.ReadLegacyId(It.IsAny<string>()))
+            .Throws(new ProtocolException("no legacy id"));
+        using var doc = JsonDocument.Parse(RelationshipJson);
+
+        var relationship = (IRelationship)_subject.Read(doc.RootElement, Mock.Of<IJsonValueDecoder>())!;
+        var readId = () => relationship.Id;
+        var readStart = () => relationship.StartNodeId;
+        var readEnd = () => relationship.EndNodeId;
+
+        relationship.ElementId.Should().Be("5:db:1");
+        readId.Should().Throw<ProtocolException>();
+        readStart.Should().Throw<ProtocolException>();
+        readEnd.Should().Throw<ProtocolException>();
     }
 }

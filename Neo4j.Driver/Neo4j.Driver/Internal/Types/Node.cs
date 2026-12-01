@@ -20,7 +20,7 @@ using System.Collections.Generic;
 
 namespace Neo4j.Driver.Internal.Types;
 
-internal sealed class Node : INode
+internal class Node : INode
 {
     public Node(long id, IReadOnlyList<string> labels, IReadOnlyDictionary<string, object> prop)
     {
@@ -39,7 +39,7 @@ internal sealed class Node : INode
     }
 
     [Obsolete("Replaced with ElementId")]
-    public long Id { get; set; }
+    public virtual long Id { get; set; }
 
     public string ElementId { get; }
     public IReadOnlyList<string> Labels { get; }

@@ -19,12 +19,18 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Neo4j.Driver.Internal.Types;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class QueryApiNodeCodec : IQueryApiTypeCodec
 {
+    private readonly IQueryApiLegacyIdReader _legacyIdReader;
+
+    public QueryApiNodeCodec(IQueryApiLegacyIdReader legacyIdReader)
+    {
+        _legacyIdReader = legacyIdReader;
+    }
+
     public bool CanRead(string typeName)
     {
         return typeName == "Node";
@@ -51,7 +57,7 @@ internal class QueryApiNodeCodec : IQueryApiTypeCodec
             properties[property.Name] = recurse.Decode(property.Value)!;
         }
 
-        return new Node(0, elementId, labels, properties);
+        return new QueryApiNode(elementId, labels, properties, _legacyIdReader);
     }
 
     public bool CanWrite(object? value)
