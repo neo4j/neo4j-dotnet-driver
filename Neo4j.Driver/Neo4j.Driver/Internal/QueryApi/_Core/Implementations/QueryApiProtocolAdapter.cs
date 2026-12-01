@@ -16,12 +16,21 @@
 #nullable enable
 
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class QueryApiProtocolAdapter : IQueryApiProtocolAdapter
 {
+    private static readonly string[] CredentialRejectionCodes =
+    [
+        "Neo.ClientError.Security.CredentialsExpired",
+        "Neo.ClientError.Security.Forbidden",
+        "Neo.ClientError.Security.TokenExpired",
+        "Neo.ClientError.Security.Unauthorized"
+    ];
+
     private readonly IConnectivityVerifier _connectivityVerifier;
     private readonly ISessionFactory _sessionFactory;
 
@@ -53,6 +62,20 @@ internal class QueryApiProtocolAdapter : IQueryApiProtocolAdapter
         var serverInfo = await _connectivityVerifier.VerifyAsync().ConfigureAwait(false);
         await PingAsync(SessionConfig.Builder.WithDatabase("system").Build()).ConfigureAwait(false);
         return serverInfo;
+    }
+
+    public async Task<bool> VerifyAuthenticationAsync(IAuthToken authToken)
+    {
+        var config = SessionConfig.Builder.WithAuthToken(authToken).WithDatabase("system").Build();
+        try
+        {
+            await PingAsync(config).ConfigureAwait(false);
+            return true;
+        }
+        catch (Neo4jException exception) when (CredentialRejectionCodes.Contains(exception.Code))
+        {
+            return false;
+        }
     }
 
     private async Task PingAsync(SessionConfig config)

@@ -169,6 +169,23 @@ public class DriverTests
     }
 
     [Fact]
+    public async Task ShouldVerifyAuthenticationThroughAProtocolAdapterThatVerifiesIt()
+    {
+        var token = AuthTokens.Basic("neo4j", "secret");
+        var adapter = new Mock<IProtocolAdapter>();
+        adapter.As<IAuthenticationVerifier>().Setup(x => x.VerifyAuthenticationAsync(token)).ReturnsAsync(true);
+        var driver = new InternalDriver(
+            new Uri("bolt://localhost"),
+            adapter.Object,
+            TestDriverContext.MockContext,
+            Mock.Of<IDriverComposition>());
+
+        var verified = await driver.VerifyAuthenticationAsync(token);
+
+        verified.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task ShouldTryVerifyConnection()
     {
         var mock = new Mock<IProtocolAdapter>();

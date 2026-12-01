@@ -19,7 +19,7 @@ using System.Threading.Tasks;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal interface IQueryApiProtocolAdapter
+internal interface IQueryApiProtocolAdapter : IAuthenticationVerifier
 {
     IInternalAsyncSession CreateSession(SessionConfig config, bool reactive, bool telemetryEnabled);
 

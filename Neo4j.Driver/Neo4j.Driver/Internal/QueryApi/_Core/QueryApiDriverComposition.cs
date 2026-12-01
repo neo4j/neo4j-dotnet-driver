@@ -36,7 +36,7 @@ internal interface IQueryApiSharedDriverServices
     [Export] IServerDiscovery ServerDiscovery();
 }
 
-internal partial class QueryApiDriverComposition : IProtocolAdapter, IQueryApiSharedDriverServices
+internal partial class QueryApiDriverComposition : IProtocolAdapter, IAuthenticationVerifier, IQueryApiSharedDriverServices
 {
     public IInternalAsyncSession CreateSession(SessionConfig config, bool reactive, bool telemetryEnabled)
     {
@@ -51,6 +51,11 @@ internal partial class QueryApiDriverComposition : IProtocolAdapter, IQueryApiSh
     public Task<IServerInfo> VerifyConnectivityAndGetInfoAsync()
     {
         return ProtocolAdapter().VerifyConnectivityAndGetInfoAsync();
+    }
+
+    public Task<bool> VerifyAuthenticationAsync(IAuthToken authToken)
+    {
+        return ProtocolAdapter().VerifyAuthenticationAsync(authToken);
     }
 
     [SuppressMessage("ReSharper", "UnusedMember.Local", Justification = "Used to setup DI")]

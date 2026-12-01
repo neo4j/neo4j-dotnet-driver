@@ -190,6 +190,11 @@ internal sealed class Driver : IInternalDriver
 
     public async Task<bool> VerifyAuthenticationAsync(IAuthToken authToken)
     {
+        if (_server is IAuthenticationVerifier verifier)
+        {
+            return await verifier.VerifyAuthenticationAsync(authToken).ConfigureAwait(false);
+        }
+
         var session = AsyncSession(x => x.WithAuthToken(authToken).WithDatabase("system")) as AsyncSession;
         await using (session.ConfigureAwait(false))
         {

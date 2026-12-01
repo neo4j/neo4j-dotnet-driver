@@ -156,4 +156,60 @@ public class QueryApiProtocolAdapterTests
 
         await act.Should().ThrowAsync<ClientException>();
     }
+
+    [Fact]
+    public async Task VerifyAuthenticationAsync_PingsTheSystemDatabaseWithTheGivenToken_AndReturnsTrue()
+    {
+        var token = AuthTokens.Basic("neo4j", "secret");
+        var (session, _) = FactoryCreatesAPingSession();
+        SessionConfig? created = null;
+        _sessionFactory
+            .Setup(f => f.CreateSession(It.IsAny<SessionConfig>(), It.IsAny<bool>()))
+            .Callback<SessionConfig, bool>((config, _) => created = config)
+            .Returns(session.Object);
+
+        var result = await CreateAdapter().VerifyAuthenticationAsync(token);
+
+        result.Should().BeTrue();
+        created!.Database.Should().Be("system");
+        created.AuthToken.Should().BeSameAs(token);
+    }
+
+    [Theory]
+    [InlineData("Neo.ClientError.Security.CredentialsExpired")]
+    [InlineData("Neo.ClientError.Security.Forbidden")]
+    [InlineData("Neo.ClientError.Security.TokenExpired")]
+    [InlineData("Neo.ClientError.Security.Unauthorized")]
+    public async Task VerifyAuthenticationAsync_ReturnsFalse_WhenThePingIsRejectedForCredentials(string code)
+    {
+        var (session, _) = FactoryCreatesAPingSession();
+        session.Setup(s => s.RunAsync("CALL db.ping()")).ThrowsAsync(new ClientException(code, "rejected"));
+
+        var result = await CreateAdapter().VerifyAuthenticationAsync(AuthTokens.None);
+
+        result.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task VerifyAuthenticationAsync_ReturnsFalse_WhenTheCredentialRejectionArrivesWhileConsuming()
+    {
+        var (_, cursor) = FactoryCreatesAPingSession();
+        cursor.Setup(c => c.ConsumeAsync())
+            .ThrowsAsync(new ClientException("Neo.ClientError.Security.Unauthorized", "rejected"));
+
+        var result = await CreateAdapter().VerifyAuthenticationAsync(AuthTokens.None);
+
+        result.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task VerifyAuthenticationAsync_Throws_WhenThePingFailsForAnyOtherReason()
+    {
+        var (session, _) = FactoryCreatesAPingSession();
+        session.Setup(s => s.RunAsync("CALL db.ping()")).ThrowsAsync(new ServiceUnavailableException("down"));
+
+        var act = () => CreateAdapter().VerifyAuthenticationAsync(AuthTokens.None);
+
+        await act.Should().ThrowAsync<ServiceUnavailableException>();
+    }
 }
