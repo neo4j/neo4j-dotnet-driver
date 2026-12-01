@@ -41,7 +41,7 @@ internal class QueryApiFailureReader : IQueryApiFailureReader
             return _exceptionFactory.GetException(new FailureMessage(last.Code, last.Message));
         }
 
-        if (response.StatusCode is HttpStatusCode.Accepted or HttpStatusCode.OK)
+        if (response.IsSuccessStatusCode)
         {
             return null;
         }
@@ -54,11 +54,28 @@ internal class QueryApiFailureReader : IQueryApiFailureReader
                     response.ReasonPhrase ?? "Unauthorized"));
         }
 
+        if (response.StatusCode is HttpStatusCode.BadGateway
+            or HttpStatusCode.ServiceUnavailable
+            or HttpStatusCode.GatewayTimeout)
+        {
+            return new ServiceUnavailableException(DescribeResponse(response, responseText));
+        }
+
+        return UnexpectedResponse(response, responseText);
+    }
+
+    public ClientException UnexpectedResponse(HttpResponseMessage response, string responseText)
+    {
+        return new ClientException(DescribeResponse(response, responseText));
+    }
+
+    private string DescribeResponse(HttpResponseMessage response, string responseText)
+    {
         var method = response.RequestMessage?.Method;
         var uri = response.RequestMessage?.RequestUri;
         var message = $"HTTP {(int)response.StatusCode} {method} {uri}: {responseText}";
 
         _logger.LogDebug("{message}", message);
-        return new ServiceUnavailableException(message);
+        return message;
     }
 }

@@ -192,4 +192,26 @@ public class QueryApiConnectivityVerifierTests
 
         (await act.Should().ThrowAsync<ServiceUnavailableException>()).Which.Should().BeSameAs(failure);
     }
+
+    [Fact]
+    public async Task Throws_TheFailureReadersUnexpectedResponse_WhenTheDiscoveryBodyIsNotJson()
+    {
+        var response = SetupChain();
+        response.Content = new StringContent("<html>not discovery</html>");
+        _autoMocker.GetMock<IJsonDeserializer>()
+            .Setup(x => x.DeserializeAsync<QueryApiConnectivityVerifier.DiscoveryResponse>(
+                It.IsAny<Stream>(),
+                JsonNamingPolicy.SnakeCaseLower,
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new JsonException("not json"));
+        var unexpected = new ClientException("HTTP 200 GET /: <html>not discovery</html>");
+        _autoMocker.GetMock<IQueryApiFailureReader>()
+            .Setup(x => x.UnexpectedResponse(response, "<html>not discovery</html>"))
+            .Returns(unexpected);
+
+        var subject = _autoMocker.CreateInstance<QueryApiConnectivityVerifier>();
+        var act = () => subject.VerifyAsync(TestContext.Current.CancellationToken);
+
+        (await act.Should().ThrowAsync<ClientException>()).Which.Should().BeSameAs(unexpected);
+    }
 }

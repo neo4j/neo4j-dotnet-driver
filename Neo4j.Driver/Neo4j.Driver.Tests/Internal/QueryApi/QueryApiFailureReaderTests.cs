@@ -109,4 +109,74 @@ public class QueryApiFailureReaderTests
 
         failure.Should().BeOfType<ServiceUnavailableException>().Which.Message.Should().Contain("503").And.Contain("boom");
     }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Created)]
+    [InlineData(HttpStatusCode.NoContent)]
+    [InlineData(HttpStatusCode.PartialContent)]
+    public void ReturnsNull_WhenAnyOtherSuccessStatusHasNoErrors(HttpStatusCode status)
+    {
+        var subject = _autoMocker.CreateInstance<QueryApiFailureReader>();
+
+        var failure = subject.Read(new HttpResponseMessage(status), "", null);
+
+        failure.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.BadGateway)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.GatewayTimeout)]
+    public void ReturnsARetriableServiceUnavailableException_WhenAGatewayStatusHasNoErrors(HttpStatusCode status)
+    {
+        var subject = _autoMocker.CreateInstance<QueryApiFailureReader>();
+
+        var failure = subject.Read(new HttpResponseMessage(status), "gateway says no", null);
+
+        failure.Should().BeOfType<ServiceUnavailableException>().Which.IsRetriable.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.UnsupportedMediaType)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    [InlineData(HttpStatusCode.Found)]
+    public void ReturnsANonRetriableClientException_WhenAnyOtherStatusHasNoErrors(HttpStatusCode status)
+    {
+        var subject = _autoMocker.CreateInstance<QueryApiFailureReader>();
+        var request = new HttpRequestMessage(HttpMethod.Post, "http://localhost:7474/db/neo4j/query/v2");
+
+        var failure = subject.Read(new HttpResponseMessage(status) { RequestMessage = request }, "the body", null);
+
+        var exception = failure.Should().BeOfType<ClientException>().Which;
+        exception.IsRetriable.Should().BeFalse();
+        exception.Message.Should().Contain($"{(int)status}").And.Contain("the body").And.Contain("/db/neo4j/query/v2");
+    }
+
+    [Fact]
+    public void ReturnsTheEnvelopeError_WhenAGatewayStatusCarriesOne()
+    {
+        var subject = _autoMocker.CreateInstance<QueryApiFailureReader>();
+
+        var failure = subject.Read(
+            new HttpResponseMessage(HttpStatusCode.BadGateway),
+            "",
+            [new QueryApiErrorBody("Neo.ClientError.Statement.SyntaxError", "Invalid input")]);
+
+        failure.Should().BeOfType<ClientException>().Which.Message.Should().Be("Invalid input");
+    }
+
+    [Fact]
+    public void UnexpectedResponse_ReturnsANonRetriableClientException_WithTheStatusAndBody()
+    {
+        var subject = _autoMocker.CreateInstance<QueryApiFailureReader>();
+
+        var failure = subject.UnexpectedResponse(new HttpResponseMessage(HttpStatusCode.OK), "<html>");
+
+        failure.IsRetriable.Should().BeFalse();
+        failure.Message.Should().Contain("200").And.Contain("<html>");
+    }
 }

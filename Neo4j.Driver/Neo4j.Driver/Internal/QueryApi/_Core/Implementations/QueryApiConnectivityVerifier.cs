@@ -66,9 +66,17 @@ internal class QueryApiConnectivityVerifier : IConnectivityVerifier
         }
 
         var responseContent = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        var body = await _jsonDeserializer
-            .DeserializeAsync<DiscoveryResponse>(responseContent, JsonNamingPolicy.SnakeCaseLower, cancellationToken)
-            .ConfigureAwait(false);
+        DiscoveryResponse? body;
+        try
+        {
+            body = await _jsonDeserializer
+                .DeserializeAsync<DiscoveryResponse>(responseContent, JsonNamingPolicy.SnakeCaseLower, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (JsonException)
+        {
+            throw _failureReader.UnexpectedResponse(response, responseText);
+        }
 
         if (body?.Query is null)
         {
