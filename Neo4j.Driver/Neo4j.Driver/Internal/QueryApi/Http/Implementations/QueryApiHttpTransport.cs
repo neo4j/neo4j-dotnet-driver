@@ -51,7 +51,13 @@ internal class QueryApiHttpTransport : IQueryApiHttpTransport
         {
             response = await _client.SendAsync(request, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception e) when (!cancellationToken.IsCancellationRequested && e.IsConnectionError())
+        catch (HttpRequestException e) when (!cancellationToken.IsCancellationRequested && IsTlsFailure(e))
+        {
+            throw new ServiceUnavailableException(
+                $"Failed to establish encrypted connection with server {request.RequestUri}.",
+                e);
+        }
+        catch (Exception e) when (!cancellationToken.IsCancellationRequested && IsConnectionFailure(e))
         {
             throw new ServiceUnavailableException(
                 $"Connection with the server breaks due to {e.GetType().Name}: {e.Message}",
@@ -62,6 +68,16 @@ internal class QueryApiHttpTransport : IQueryApiHttpTransport
             "{method} {uri} returned {statusCode}", request.Method, request.RequestUri, (int)response.StatusCode);
 
         return response;
+    }
+
+    private static bool IsTlsFailure(HttpRequestException exception)
+    {
+        return exception.InnerException is System.Security.Authentication.AuthenticationException;
+    }
+
+    private static bool IsConnectionFailure(Exception exception)
+    {
+        return exception.IsConnectionError() || exception is TaskCanceledException { InnerException: TimeoutException };
     }
 
     public ValueTask DisposeAsync()

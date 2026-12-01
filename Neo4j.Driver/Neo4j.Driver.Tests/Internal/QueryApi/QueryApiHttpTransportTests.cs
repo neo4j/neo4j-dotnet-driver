@@ -96,6 +96,36 @@ public class QueryApiHttpTransportTests
         await act.Should().ThrowAsync<ServiceUnavailableException>();
     }
 
+    private QueryApiHttpTransport TransportWhoseClientThrows(Exception exception, Action? beforeThrowing = null)
+    {
+        var handler = new ThrowingHandler(exception, beforeThrowing);
+        return new QueryApiHttpTransport(_logger.Object, new HttpClient(handler));
+    }
+
+    [Fact]
+    public async Task SendAsync_WhenTheConnectionTimesOut_ThrowsServiceUnavailable()
+    {
+        var timeout = new TaskCanceledException("A connection attempt timed out", new TimeoutException());
+        await using var transport = TransportWhoseClientThrows(timeout);
+
+        var act = () => transport.SendAsync(new HttpRequestMessage(HttpMethod.Get, PlainUri));
+
+        (await act.Should().ThrowAsync<ServiceUnavailableException>())
+            .Which.InnerException.Should().BeSameAs(timeout);
+    }
+
+    [Fact]
+    public async Task SendAsync_WhenTheCallerCancelsDuringATimeout_ThrowsTheOriginalCancellation()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var cancelled = new TaskCanceledException("cancelled", new TimeoutException());
+        await using var transport = TransportWhoseClientThrows(cancelled, cancellation.Cancel);
+
+        var act = () => transport.SendAsync(new HttpRequestMessage(HttpMethod.Get, PlainUri), cancellation.Token);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+    }
+
     [Fact]
     public async Task SendAsync_WhenTheCallerCancels_ThrowsOperationCanceled()
     {
@@ -147,7 +177,9 @@ public class QueryApiHttpTransportTests
 
         var act = () => transport.SendAsync(new HttpRequestMessage(HttpMethod.Get, server.Uri), cancellation.Token);
 
-        await act.Should().ThrowAsync<HttpRequestException>();
+        var thrown = await act.Should().ThrowAsync<ServiceUnavailableException>();
+        thrown.Which.Message.Should().StartWith($"Failed to establish encrypted connection with server {server.Uri}");
+        thrown.Which.InnerException.Should().BeOfType<HttpRequestException>();
     }
 
     [Fact]
@@ -190,6 +222,17 @@ public class QueryApiHttpTransportTests
 
         received.ClientCertificate.Should().NotBeNull();
         received.ClientCertificate!.Subject.Should().Be("CN=client");
+    }
+
+    private class ThrowingHandler(Exception exception, Action? beforeThrowing) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            beforeThrowing?.Invoke();
+            return Task.FromException<HttpResponseMessage>(exception);
+        }
     }
 
     private class RecordingTrustManager : TrustManager
