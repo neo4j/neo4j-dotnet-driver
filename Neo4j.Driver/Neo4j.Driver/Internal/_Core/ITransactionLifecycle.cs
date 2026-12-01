@@ -32,4 +32,5 @@ internal interface ITransactionLifecycle
     void RolledBack();
     void Fail(Exception error);
     void FailDeferred(IResponsePipelineError pendingError);
+    void EnsureDeferredFailureThrown();
 }

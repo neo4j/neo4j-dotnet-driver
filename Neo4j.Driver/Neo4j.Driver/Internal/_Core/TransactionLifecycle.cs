@@ -88,6 +88,11 @@ internal class TransactionLifecycle : ITransactionLifecycle
         Fail(pendingError.Exception);
     }
 
+    public void EnsureDeferredFailureThrown()
+    {
+        _pendingError?.EnsureThrown();
+    }
+
     private void EnsureUsable(string action)
     {
         _pendingError?.EnsureThrown();

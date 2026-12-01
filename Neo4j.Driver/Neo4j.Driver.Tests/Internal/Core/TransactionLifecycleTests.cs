@@ -260,4 +260,28 @@ public class TransactionLifecycleTests
 
         act.Should().Throw<TransactionTerminatedException>().Which.InnerException.Should().BeSameAs(_original);
     }
+
+    [Fact]
+    public void EnsureDeferredFailureThrown_ThrowsThePendingFailureOnce()
+    {
+        var subject = ActiveLifecycle();
+        subject.FailDeferred(new ResponsePipelineError(_original));
+
+        var first = () => subject.EnsureDeferredFailureThrown();
+        var second = () => subject.EnsureDeferredFailureThrown();
+
+        first.Should().Throw<ClientException>().Which.Should().BeSameAs(_original);
+        second.Should().NotThrow();
+    }
+
+    [Fact]
+    public void EnsureDeferredFailureThrown_DoesNotThrow_WhenThereIsNoDeferredFailure()
+    {
+        var subject = ActiveLifecycle();
+        subject.Fail(_original);
+
+        var act = () => subject.EnsureDeferredFailureThrown();
+
+        act.Should().NotThrow();
+    }
 }

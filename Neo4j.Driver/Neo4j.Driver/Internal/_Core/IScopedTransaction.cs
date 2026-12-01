@@ -22,5 +22,7 @@ namespace Neo4j.Driver.Internal;
 
 internal interface IScopedTransaction : IInternalAsyncTransaction, IAsyncNotifyingDisposable
 {
+    void EnsureDeferredFailureThrown();
+
     Task BeginAsync(TransactionOptions options, CancellationToken cancellationToken = default);
 }

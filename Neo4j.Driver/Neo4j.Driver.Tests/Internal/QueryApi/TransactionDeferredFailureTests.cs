@@ -62,12 +62,18 @@ public class TransactionDeferredFailureTests
             .Returns(Mock.Of<IResultCursor>());
     }
 
-    private async Task<ScopedTransaction> TransactionWhoseRunReturnedADeferredFailureAsync()
+    private async Task<ScopedTransaction> BegunTransactionAsync()
     {
         _autoMocker.Use<ITransactionRunner>(_autoMocker.CreateInstance<QueryApiTransactionRunner>());
 
         var subject = _autoMocker.CreateInstance<ScopedTransaction>();
         await subject.BeginAsync(new TransactionOptions(AccessMode.Write, TransactionConfig.Default));
+        return subject;
+    }
+
+    private async Task<ScopedTransaction> TransactionWhoseRunReturnedADeferredFailureAsync()
+    {
+        var subject = await BegunTransactionAsync();
         await subject.RunAsync(new Query("RETURN 1/0 AS n"));
         return subject;
     }
@@ -115,5 +121,23 @@ public class TransactionDeferredFailureTests
 
         _autoMocker.GetMock<ITransactionRollbacker>()
             .Verify(x => x.RollbackAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ExecuteWriteAsync_ThrowsTheDeferredFailure_WhenTheWorkNeverConsumedTheResult()
+    {
+        var transaction = await BegunTransactionAsync();
+        var sessionMocker = AutoMocker.ForTesting<ScopedSession>();
+        sessionMocker.Use(SessionConfig.Builder.Build());
+        sessionMocker.Use<ISessionBookmarks>(new SessionBookmarks(SessionConfig.Builder.Build()));
+        sessionMocker.Use<IAsyncRetryLogic>(new SimpleRetryLogic(run => run()));
+        sessionMocker.GetMock<ITransactionFactory>()
+            .Setup(x => x.BeginTransactionAsync(It.IsAny<TransactionOptions>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(transaction);
+        var session = sessionMocker.CreateInstance<ScopedSession>();
+
+        var act = () => session.ExecuteWriteAsync(runner => runner.RunAsync("RETURN 1"));
+
+        (await act.Should().ThrowAsync<ClientException>()).Which.Should().BeSameAs(_failure);
     }
 }

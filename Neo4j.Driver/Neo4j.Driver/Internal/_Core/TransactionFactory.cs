@@ -32,7 +32,7 @@ internal class TransactionFactory : ITransactionFactory
         _logger = logger;
     }
 
-    public async Task<IInternalAsyncTransaction> BeginTransactionAsync(
+    public async Task<IScopedTransaction> BeginTransactionAsync(
         TransactionOptions options,
         CancellationToken cancellationToken = default)
     {

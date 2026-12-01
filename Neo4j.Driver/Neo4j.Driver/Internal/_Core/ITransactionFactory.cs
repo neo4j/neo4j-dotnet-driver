@@ -22,7 +22,7 @@ namespace Neo4j.Driver.Internal;
 
 internal interface ITransactionFactory
 {
-    Task<IInternalAsyncTransaction> BeginTransactionAsync(
+    Task<IScopedTransaction> BeginTransactionAsync(
         TransactionOptions options,
         CancellationToken cancellationToken = default);
 }

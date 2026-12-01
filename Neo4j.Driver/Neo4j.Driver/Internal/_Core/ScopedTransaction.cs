@@ -59,6 +59,11 @@ internal class ScopedTransaction : IScopedTransaction
         get { return _lifecycle.GetState() == TransactionState.Active; }
     }
 
+    public void EnsureDeferredFailureThrown()
+    {
+        _lifecycle.EnsureDeferredFailureThrown();
+    }
+
     public bool IsErrored(out Exception ex)
     {
         var errored = _lifecycle.TryGetError(out var error);

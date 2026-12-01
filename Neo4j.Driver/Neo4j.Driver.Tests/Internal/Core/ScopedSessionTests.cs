@@ -75,9 +75,9 @@ public class ScopedSessionTests
         return first;
     }
 
-    private Mock<IInternalAsyncTransaction> FactoryBeginsTransaction(bool isOpen)
+    private Mock<IScopedTransaction> FactoryBeginsTransaction(bool isOpen)
     {
-        var tx = new Mock<IInternalAsyncTransaction>();
+        var tx = new Mock<IScopedTransaction>();
         tx.SetupGet(t => t.IsOpen).Returns(isOpen);
         _autoMocker.GetMock<ITransactionFactory>()
             .Setup(f => f.BeginTransactionAsync(It.IsAny<TransactionOptions>(), It.IsAny<CancellationToken>()))
@@ -121,7 +121,7 @@ public class ScopedSessionTests
     [Fact]
     public async Task BeginTransactionAsync_BeginsWithTheConfigBuiltFromItsAction()
     {
-        var tx = Mock.Of<IInternalAsyncTransaction>();
+        var tx = Mock.Of<IScopedTransaction>();
         _autoMocker.GetMock<ITransactionFactory>()
             .Setup(f => f.BeginTransactionAsync(
                 It.Is<TransactionOptions>(o => o.AccessMode == AccessMode.Read && IsConfigured(o.TransactionConfig)),
@@ -139,7 +139,7 @@ public class ScopedSessionTests
     public async Task ExecuteReadAsync_BeginsWithTheConfigBuiltFromItsAction()
     {
         UsePassThroughRetryLogic();
-        var tx = new Mock<IInternalAsyncTransaction>();
+        var tx = new Mock<IScopedTransaction>();
         _autoMocker.GetMock<ITransactionFactory>()
             .Setup(f => f.BeginTransactionAsync(
                 It.Is<TransactionOptions>(o => o.AccessMode == AccessMode.Read && IsConfigured(o.TransactionConfig)),
@@ -161,7 +161,7 @@ public class ScopedSessionTests
         UsePassThroughRetryLogic();
         var config = new TransactionConfig(Metadata, Timeout);
         var expected = new EagerResult<int>(42, Mock.Of<IResultSummary>(), []);
-        var tx = new Mock<IInternalAsyncTransaction>();
+        var tx = new Mock<IScopedTransaction>();
         _autoMocker.GetMock<ITransactionFactory>()
             .Setup(f => f.BeginTransactionAsync(
                 new TransactionOptions(AccessMode.Write, config),
@@ -198,7 +198,7 @@ public class ScopedSessionTests
     [Fact]
     public async Task BeginTransactionAsync_ReturnsTransactionFromFactory()
     {
-        var tx = Mock.Of<IInternalAsyncTransaction>();
+        var tx = Mock.Of<IScopedTransaction>();
         _autoMocker.GetMock<ITransactionFactory>()
             .Setup(f => f.BeginTransactionAsync(
                 new TransactionOptions(AccessMode.Read, TransactionConfig.Default),
@@ -216,7 +216,7 @@ public class ScopedSessionTests
     public async Task BeginTransactionAsync_WithoutAMode_BeginsInTheSessionsDefaultAccessMode()
     {
         _autoMocker.Use(SessionConfig.Builder.WithDefaultAccessMode(AccessMode.Read).Build());
-        var tx = Mock.Of<IInternalAsyncTransaction>();
+        var tx = Mock.Of<IScopedTransaction>();
         _autoMocker.GetMock<ITransactionFactory>()
             .Setup(f => f.BeginTransactionAsync(
                 new TransactionOptions(AccessMode.Read, TransactionConfig.Default),
@@ -235,7 +235,7 @@ public class ScopedSessionTests
     {
         UsePassThroughRetryLogic();
         var commitError = new ServiceUnavailableException("HTTP 500");
-        var tx = new Mock<IInternalAsyncTransaction>();
+        var tx = new Mock<IScopedTransaction>();
         tx.SetupGet(t => t.IsOpen).Returns(true);
         tx.Setup(t => t.CommitAsync()).ThrowsAsync(commitError);
         tx.Setup(t => t.RollbackAsync()).ThrowsAsync(new ServiceUnavailableException("rollback also failed"));
@@ -256,7 +256,7 @@ public class ScopedSessionTests
     public async Task ExecuteReadAsync_WhenWorkHandlesAQueryFailure_ReturnsItsResultWithoutCommitting()
     {
         UsePassThroughRetryLogic();
-        var tx = new Mock<IInternalAsyncTransaction>();
+        var tx = new Mock<IScopedTransaction>();
         tx.SetupGet(t => t.IsOpen).Returns(false);
         tx.Setup(t => t.CommitAsync())
             .ThrowsAsync(new TransactionTerminatedException(new ClientException("Invalid input")));
@@ -274,10 +274,30 @@ public class ScopedSessionTests
     }
 
     [Fact]
+    public async Task ExecuteWriteAsync_WhenTheTransactionIsClosedByAnUnraisedFailure_ThrowsThatFailure()
+    {
+        UsePassThroughRetryLogic();
+        var failure = new TransientException("Neo.TransientError.Transaction.DeadlockDetected", "deadlock");
+        var tx = new Mock<IScopedTransaction>();
+        tx.SetupGet(t => t.IsOpen).Returns(false);
+        tx.Setup(t => t.EnsureDeferredFailureThrown()).Throws(failure);
+        _autoMocker.GetMock<ITransactionFactory>()
+            .Setup(f => f.BeginTransactionAsync(
+                It.IsAny<TransactionOptions>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(tx.Object);
+        var sut = _autoMocker.CreateInstance<ScopedSession>();
+
+        var act = () => sut.ExecuteWriteAsync(_ => Task.FromResult(1));
+
+        (await act.Should().ThrowAsync<TransientException>()).Which.Should().BeSameAs(failure);
+    }
+
+    [Fact]
     public async Task ExecuteReadAsync_PassesTransactionToWorkAndReturnsResult()
     {
         UsePassThroughRetryLogic();
-        var tx = new Mock<IInternalAsyncTransaction>();
+        var tx = new Mock<IScopedTransaction>();
         tx.Setup(t => t.CommitAsync()).Returns(Task.CompletedTask);
         _autoMocker.GetMock<ITransactionFactory>()
             .Setup(f => f.BeginTransactionAsync(

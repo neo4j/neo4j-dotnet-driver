@@ -32,7 +32,7 @@ internal class ScopedSession : IInternalAsyncSession
 
     private bool _closed;
     private IResultCursor? _lastCursor;
-    private IInternalAsyncTransaction? _openTransaction;
+    private IScopedTransaction? _openTransaction;
 
     public ScopedSession(
         SessionConfig sessionConfig,
@@ -345,6 +345,10 @@ internal class ScopedSession : IInternalAsyncSession
             {
                 await tx.CommitAsync().ConfigureAwait(false);
             }
+            else
+            {
+                tx.EnsureDeferredFailureThrown();
+            }
 
             return result;
         }
@@ -355,7 +359,7 @@ internal class ScopedSession : IInternalAsyncSession
         }
     }
 
-    private static async Task RollbackIgnoringFailureAsync(IInternalAsyncTransaction tx)
+    private static async Task RollbackIgnoringFailureAsync(IScopedTransaction tx)
     {
         try
         {
