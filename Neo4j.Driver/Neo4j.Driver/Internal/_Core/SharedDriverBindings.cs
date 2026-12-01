@@ -33,7 +33,9 @@ internal static class SharedDriverBindings
             .Bind<IDriverUri>().To((DriverContext c) => c)
             .Bind<IAuthTokenManager>().To((DriverContext c) => c.AuthTokenManager)
             .Bind<Config>().To((DriverContext c) => c.Config)
-            .Bind<ILoggerFactory>().As(Singleton).To((DriverContext c) => new LoggerFactory(c.Neo4JLogger))
+            .Bind<INeo4jLogger>().To((DriverContext c) => c.Neo4JLogger)
+            .Bind<ILogStateReader>().To<LogStateReader>()
+            .Bind<ILoggerFactory>().As(Singleton).To<LoggerFactory>()
             .Bind<ILoggingContextTracker>().As(Singleton).To<LoggingContextTracker>()
             .Bind<ISessionIdGenerator>().To<SessionIdGenerator>()
             .Bind<ISessionFactory>().To<SessionFactory>();

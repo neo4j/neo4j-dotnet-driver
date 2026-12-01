@@ -36,7 +36,7 @@ internal class BoltProtocolAdapter : IProtocolAdapter, IReauthSupported, IRoutin
         _context = context ?? throw new ArgumentNullException(nameof(context));
         _retryLogic = new AsyncRetryLogic(
             context.Config.MaxTransactionRetryTime,
-            new LegacyLoggerAdapter(context.Config.Neo4JLogger, typeof(AsyncRetryLogic)));
+            new LegacyLoggerAdapter(context.Config.Neo4JLogger, new LogStateReader(), typeof(AsyncRetryLogic)));
     }
 
     public IInternalAsyncSession CreateSession(

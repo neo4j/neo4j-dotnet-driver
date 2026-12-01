@@ -27,6 +27,7 @@ file record UnitTest;
 internal class TestLogger : ILogger
 {
     private readonly string _suffix;
+    private readonly LogStateReader _logStateReader = new();
     private string _scopeSuffix = "";
 
     public TestLogger(Type? subjectType = null) : this((subjectType ?? typeof(UnitTest)).Name)
@@ -83,7 +84,7 @@ internal class TestLogger : ILogger
             _ => "???"
         };
 
-        if (LoggingHelpers.ExtractFormatAndArguments(state, out var template, out var args))
+        if (_logStateReader.ExtractFormatAndArguments(state, out var template, out var args))
             WriteFormatted(level, template, args, exception);
         else
             WriteFormatted(level, formatter(state, exception), [], exception);
@@ -93,7 +94,7 @@ internal class TestLogger : ILogger
 
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull
     {
-        if (!LoggingHelpers.TryBuildScopePrefix(state, out var prefix))
+        if (!_logStateReader.TryBuildScopePrefix(state, out var prefix))
         {
             return null;
         }

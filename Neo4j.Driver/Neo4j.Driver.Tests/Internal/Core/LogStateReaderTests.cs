@@ -22,8 +22,10 @@ using Xunit;
 
 namespace Neo4j.Driver.Tests.Internal.Core;
 
-public class LoggingHelpersTests
+public class LogStateReaderTests
 {
+    private readonly LogStateReader _subject = new();
+
     [Fact]
     public void TryBuildScopePrefix_WithContextState_BuildsBracketedPrefix()
     {
@@ -33,7 +35,7 @@ public class LoggingHelpersTests
             new KeyValuePair<string, object?>("dbName", "neo4j")
         };
 
-        var result = LoggingHelpers.TryBuildScopePrefix(state, out var prefix);
+        var result = _subject.TryBuildScopePrefix(state, out var prefix);
 
         result.Should().BeTrue();
         prefix.Should().Be("[txId:tx-1] [dbName:neo4j] ");
@@ -45,7 +47,7 @@ public class LoggingHelpersTests
         // Escaping for String.Format is LegacyLoggerAdapter's job, not the prefix builder's.
         var state = new[] { new KeyValuePair<string, object?>("db", "{graph}") };
 
-        var result = LoggingHelpers.TryBuildScopePrefix(state, out var prefix);
+        var result = _subject.TryBuildScopePrefix(state, out var prefix);
 
         result.Should().BeTrue();
         prefix.Should().Be("[db:{graph}] ");
@@ -54,7 +56,7 @@ public class LoggingHelpersTests
     [Fact]
     public void TryBuildScopePrefix_WithNonContextState_ReturnsFalse()
     {
-        var result = LoggingHelpers.TryBuildScopePrefix("not a context", out var prefix);
+        var result = _subject.TryBuildScopePrefix("not a context", out var prefix);
 
         result.Should().BeFalse();
         prefix.Should().BeNull();
@@ -65,7 +67,7 @@ public class LoggingHelpersTests
     {
         var state = new LogParams("hello {name}, you are {age}", ["Bob", 30]);
 
-        var result = LoggingHelpers.ExtractFormatAndArguments(state, out var format, out var args);
+        var result = _subject.ExtractFormatAndArguments(state, out var format, out var args);
 
         result.Should().BeTrue();
         format.Should().Be("hello {name}, you are {age}");
@@ -77,7 +79,7 @@ public class LoggingHelpersTests
     {
         var state = new[] { new KeyValuePair<string, object>("key", "value") };
 
-        var result = LoggingHelpers.ExtractFormatAndArguments(state, out var format, out var args);
+        var result = _subject.ExtractFormatAndArguments(state, out var format, out var args);
 
         result.Should().BeFalse();
         format.Should().BeNull();
@@ -89,7 +91,7 @@ public class LoggingHelpersTests
     {
         var state = new LogParams("value is {x}", [42]);
 
-        var result = LoggingHelpers.TryBuildScopePrefix(state, out var prefix);
+        var result = _subject.TryBuildScopePrefix(state, out var prefix);
 
         result.Should().BeFalse();
         prefix.Should().BeNull();
@@ -100,7 +102,7 @@ public class LoggingHelpersTests
     {
         var state = new LogParams("{x} became {x}", [1, 2]);
 
-        var result = LoggingHelpers.ExtractFormatAndArguments(state, out var format, out var args);
+        var result = _subject.ExtractFormatAndArguments(state, out var format, out var args);
 
         result.Should().BeTrue();
         format.Should().Be("{x} became {x}");
@@ -110,7 +112,7 @@ public class LoggingHelpersTests
     [Fact]
     public void ExtractFormatAndArguments_WithNonContextState_ReturnsFalse()
     {
-        var result = LoggingHelpers.ExtractFormatAndArguments("not a context", out var format, out var args);
+        var result = _subject.ExtractFormatAndArguments("not a context", out var format, out var args);
 
         result.Should().BeFalse();
         format.Should().BeNull();

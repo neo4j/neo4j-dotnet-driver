@@ -12,7 +12,6 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-
 #nullable enable
 
 using System.Collections.Generic;
@@ -21,12 +20,11 @@ using System.Linq;
 
 namespace Neo4j.Driver.Internal;
 
-internal static class LoggingHelpers
+internal class LogStateReader : ILogStateReader
 {
     private const string OriginalFormatStringKey = "{OriginalFormat}";
 
-    public static bool TryBuildScopePrefix<TState>(TState state, [NotNullWhen(true)] out string? prefix)
-        where TState : notnull
+    public bool TryBuildScopePrefix(object state, [NotNullWhen(true)] out string? prefix)
     {
         if (state is LogParams || state is not IEnumerable<KeyValuePair<string, object?>> contexts)
         {
@@ -38,8 +36,8 @@ internal static class LoggingHelpers
         return true;
     }
 
-    public static bool ExtractFormatAndArguments<TState>(
-        TState state,
+    public bool ExtractFormatAndArguments(
+        object? state,
         [NotNullWhen(true)] out string? format,
         [NotNullWhen(true)] out object?[]? args)
     {

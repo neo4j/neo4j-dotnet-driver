@@ -74,7 +74,6 @@ internal partial class QueryApiDriverComposition : IProtocolAdapter, IAuthentica
 
             .Bind<IConnectivityVerifier>().To<QueryApiConnectivityVerifier>()
             .Bind<IServerDiscovery>().As(Singleton).To<ServerDiscovery>()
-            .Bind<INeo4jLogger>().To((DriverContext c) => c.Neo4JLogger)
             .Bind<EncryptionManager>().To((DriverContext c) => c.EncryptionManager)
             .Bind<TrustManager>().To((DriverContext c) => c.EncryptionManager.TrustManager)
             .Bind<IInternalX509CertificateLoader>().To<InternalX509CertificateLoader>()

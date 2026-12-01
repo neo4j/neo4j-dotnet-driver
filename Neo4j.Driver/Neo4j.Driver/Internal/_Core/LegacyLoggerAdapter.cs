@@ -26,12 +26,14 @@ namespace Neo4j.Driver.Internal;
 internal class LegacyLoggerAdapter : ILogger
 {
     private readonly INeo4jLogger _legacyLogger;
+    private readonly ILogStateReader _logStateReader;
     private readonly Type _loggingType;
     private readonly AsyncLocal<string?> _scopePrefix = new();
 
-    public LegacyLoggerAdapter(INeo4jLogger legacyLogger, Type loggingType)
+    public LegacyLoggerAdapter(INeo4jLogger legacyLogger, ILogStateReader logStateReader, Type loggingType)
     {
         _legacyLogger = legacyLogger;
+        _logStateReader = logStateReader;
         _loggingType = loggingType;
     }
 
@@ -102,7 +104,7 @@ internal class LegacyLoggerAdapter : ILogger
 
         string template;
         object?[] args;
-        if (LoggingHelpers.ExtractFormatAndArguments(state, out var format, out var extractedArgs))
+        if (_logStateReader.ExtractFormatAndArguments(state, out var format, out var extractedArgs))
         {
             args = extractedArgs;
             template = GetModifiedFormat(format, args.Length);
@@ -149,7 +151,7 @@ internal class LegacyLoggerAdapter : ILogger
 
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull
     {
-        if (!LoggingHelpers.TryBuildScopePrefix(state, out var prefix))
+        if (!_logStateReader.TryBuildScopePrefix(state, out var prefix))
         {
             return null;
         }

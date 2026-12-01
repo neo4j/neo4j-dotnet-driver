@@ -20,15 +20,17 @@ namespace Neo4j.Driver.Internal;
 internal class LoggerFactory : ILoggerFactory
 {
     private readonly INeo4jLogger _neo4JLogger;
+    private readonly ILogStateReader _logStateReader;
 
-    public LoggerFactory(INeo4jLogger neo4JLogger)
+    public LoggerFactory(INeo4jLogger neo4JLogger, ILogStateReader logStateReader)
     {
         _neo4JLogger = neo4JLogger;
+        _logStateReader = logStateReader;
     }
 
     public ILogger GetLoggerForType(Type type, ILoggingContextTracker tracker)
     {
-        var legacyAdapter = new LegacyLoggerAdapter(_neo4JLogger, type);
+        var legacyAdapter = new LegacyLoggerAdapter(_neo4JLogger, _logStateReader, type);
         return new ContextualLogger(tracker, legacyAdapter);
     }
 }
