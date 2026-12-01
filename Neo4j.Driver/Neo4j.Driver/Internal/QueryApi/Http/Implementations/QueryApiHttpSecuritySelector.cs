@@ -20,13 +20,13 @@ namespace Neo4j.Driver.Internal.QueryApi;
 internal class QueryApiHttpSecuritySelector : IQueryApiHttpSecuritySelector
 {
     private readonly EncryptionManager _encryptionManager;
-    private readonly QueryApiPlainHttpSecurity _plain;
-    private readonly QueryApiTlsHttpSecurity _tls;
+    private readonly IQueryApiPlainHttpSecurity _plain;
+    private readonly IQueryApiTlsHttpSecurity _tls;
 
     public QueryApiHttpSecuritySelector(
         EncryptionManager encryptionManager,
-        QueryApiPlainHttpSecurity plain,
-        QueryApiTlsHttpSecurity tls)
+        IQueryApiPlainHttpSecurity plain,
+        IQueryApiTlsHttpSecurity tls)
     {
         _encryptionManager = encryptionManager;
         _plain = plain;

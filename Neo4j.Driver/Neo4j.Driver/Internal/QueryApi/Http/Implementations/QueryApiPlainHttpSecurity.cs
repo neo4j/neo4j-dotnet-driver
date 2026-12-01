@@ -19,7 +19,7 @@ using System.Net.Http;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal class QueryApiPlainHttpSecurity : IQueryApiHttpSecurity
+internal class QueryApiPlainHttpSecurity : IQueryApiPlainHttpSecurity
 {
     public void Apply(SocketsHttpHandler handler)
     {

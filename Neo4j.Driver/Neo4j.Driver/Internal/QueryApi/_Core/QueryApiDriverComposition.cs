@@ -94,6 +94,8 @@ internal partial class QueryApiDriverComposition : IProtocolAdapter, IQueryApiSh
             .Bind<TrustManager>().To((DriverContext c) => c.EncryptionManager.TrustManager)
             .Bind<IInternalX509CertificateLoader>().To<InternalX509CertificateLoader>()
             .Bind<IServerCertificateValidator>().To<ServerCertificateValidator>()
+            .Bind<IQueryApiPlainHttpSecurity>().To<QueryApiPlainHttpSecurity>()
+            .Bind<IQueryApiTlsHttpSecurity>().To<QueryApiTlsHttpSecurity>()
             .Bind<IQueryApiHttpSecuritySelector>().To<QueryApiHttpSecuritySelector>()
             .Bind<IQueryApiHttpSecurity>().To((IQueryApiHttpSecuritySelector selector) => selector.Select())
             .Bind<IQueryApiHttpHandlerFactory>().To<QueryApiHttpHandlerFactory>()

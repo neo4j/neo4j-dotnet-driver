@@ -21,7 +21,7 @@ using Neo4j.Driver.Internal.Auth;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal class QueryApiTlsHttpSecurity : IQueryApiHttpSecurity
+internal class QueryApiTlsHttpSecurity : IQueryApiTlsHttpSecurity
 {
     private readonly Config _config;
     private readonly IDriverUri _driverUri;

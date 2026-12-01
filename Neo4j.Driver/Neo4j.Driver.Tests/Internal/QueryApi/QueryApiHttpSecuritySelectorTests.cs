@@ -42,7 +42,7 @@ public class QueryApiHttpSecuritySelectorTests
     {
         var security = SelectFor("http://localhost:7474");
 
-        security.Should().BeSameAs(_autoMocker.Get<QueryApiPlainHttpSecurity>());
+        security.Should().BeSameAs(_autoMocker.Get<IQueryApiPlainHttpSecurity>());
     }
 
     [Fact]
@@ -50,6 +50,6 @@ public class QueryApiHttpSecuritySelectorTests
     {
         var security = SelectFor("https://localhost:7473");
 
-        security.Should().BeSameAs(_autoMocker.Get<QueryApiTlsHttpSecurity>());
+        security.Should().BeSameAs(_autoMocker.Get<IQueryApiTlsHttpSecurity>());
     }
 }
