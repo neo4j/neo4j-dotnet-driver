@@ -22,33 +22,16 @@ namespace Neo4j.Driver.Internal.QueryApi;
 
 internal class QueryApiHttpClientFactory : IQueryApiHttpClientFactory
 {
-    private readonly Config _config;
-    private readonly IQueryApiHttpSecurity _security;
+    private readonly IQueryApiHttpHandlerFactory _handlerFactory;
 
-    public QueryApiHttpClientFactory(Config config, IQueryApiHttpSecurity security)
+    public QueryApiHttpClientFactory(IQueryApiHttpHandlerFactory handlerFactory)
     {
-        _config = config;
-        _security = security;
-    }
-
-    public SocketsHttpHandler CreateHandler()
-    {
-        var handler = new SocketsHttpHandler
-        {
-            ConnectTimeout = _config.ConnectionTimeout,
-            MaxConnectionsPerServer =
-                _config.MaxConnectionPoolSize == Config.Infinite ? int.MaxValue : _config.MaxConnectionPoolSize,
-            PooledConnectionIdleTimeout = _config.ConnectionIdleTimeout,
-            PooledConnectionLifetime = _config.MaxConnectionLifetime
-        };
-
-        _security.Apply(handler);
-        return handler;
+        _handlerFactory = handlerFactory;
     }
 
     public HttpClient CreateClient()
     {
-        var client = new HttpClient(CreateHandler()) { Timeout = Timeout.InfiniteTimeSpan };
+        var client = new HttpClient(_handlerFactory.CreateHandler()) { Timeout = Timeout.InfiniteTimeSpan };
         client.DefaultRequestHeaders.UserAgent.ParseAdd(Config.DefaultUserAgent);
         return client;
     }

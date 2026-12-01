@@ -15,11 +15,9 @@
 
 #nullable enable
 
-using System;
 using System.Net.Http;
 using System.Threading;
 using FluentAssertions;
-using FluentAssertions.Execution;
 using Moq;
 using Moq.AutoMock;
 using Neo4j.Driver.Internal.QueryApi;
@@ -32,11 +30,11 @@ public class QueryApiHttpClientFactoryTests
 {
     private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<QueryApiHttpClientFactory>();
 
-    private QueryApiHttpClientFactory CreateFactory(Action<ConfigBuilder>? config = null)
+    private QueryApiHttpClientFactory CreateFactory()
     {
-        var builder = new ConfigBuilder(new Config());
-        config?.Invoke(builder);
-        _autoMocker.Use(builder.Build());
+        _autoMocker.GetMock<IQueryApiHttpHandlerFactory>()
+            .Setup(x => x.CreateHandler())
+            .Returns(() => new SocketsHttpHandler());
         return _autoMocker.CreateInstance<QueryApiHttpClientFactory>();
     }
 
@@ -51,62 +49,12 @@ public class QueryApiHttpClientFactoryTests
     }
 
     [Fact]
-    public void CreateClient_SendsTheDriversUserAgent_NotTheConfiguredOne()
+    public void CreateClient_SendsTheDriversUserAgent()
     {
-        var factory = CreateFactory(builder => builder.WithUserAgent("my-custom-agent"));
+        var factory = CreateFactory();
 
         using var client = factory.CreateClient();
 
         client.DefaultRequestHeaders.UserAgent.ToString().Should().Be(Config.DefaultUserAgent);
-    }
-
-    [Fact]
-    public void CreateClient_SecuresTheHandler()
-    {
-        var factory = CreateFactory();
-
-        using var client = factory.CreateClient();
-
-        _autoMocker.GetMock<IQueryApiHttpSecurity>()
-            .Verify(x => x.Apply(It.IsAny<SocketsHttpHandler>()), Times.Once);
-    }
-
-    [Fact]
-    public void CreateHandler_AppliesTheConnectionSettings_FromTheDriverConfig()
-    {
-        var factory = CreateFactory(
-            builder => builder
-                .WithConnectionTimeout(TimeSpan.FromSeconds(7))
-                .WithMaxConnectionPoolSize(11)
-                .WithConnectionIdleTimeout(TimeSpan.FromMinutes(3))
-                .WithMaxConnectionLifetime(TimeSpan.FromMinutes(20)));
-
-        using var handler = factory.CreateHandler();
-
-        using var scope = new AssertionScope();
-        handler.ConnectTimeout.Should().Be(TimeSpan.FromSeconds(7));
-        handler.MaxConnectionsPerServer.Should().Be(11);
-        handler.PooledConnectionIdleTimeout.Should().Be(TimeSpan.FromMinutes(3));
-        handler.PooledConnectionLifetime.Should().Be(TimeSpan.FromMinutes(20));
-    }
-
-    [Fact]
-    public void CreateHandler_TreatsAnInfinitePoolSizeAsUnlimited()
-    {
-        var factory = CreateFactory(builder => builder.WithMaxConnectionPoolSize(Config.Infinite));
-
-        using var handler = factory.CreateHandler();
-
-        handler.MaxConnectionsPerServer.Should().Be(int.MaxValue);
-    }
-
-    [Fact]
-    public void CreateHandler_SecuresTheHandler()
-    {
-        var factory = CreateFactory();
-
-        using var handler = factory.CreateHandler();
-
-        _autoMocker.GetMock<IQueryApiHttpSecurity>().Verify(x => x.Apply(handler), Times.Once);
     }
 }

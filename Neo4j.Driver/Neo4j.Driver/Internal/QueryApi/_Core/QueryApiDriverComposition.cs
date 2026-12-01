@@ -88,6 +88,7 @@ internal partial class QueryApiDriverComposition : IProtocolAdapter, IAuthentica
                     ctx.Inject<QueryApiTlsHttpSecurity>(out var tls);
                     return tls;
                 })
+            .Bind<IQueryApiHttpHandlerFactory>().To<QueryApiHttpHandlerFactory>()
             .Bind<IQueryApiHttpClientFactory>().To<QueryApiHttpClientFactory>()
             .Bind<HttpClient>().As(Singleton).To((IQueryApiHttpClientFactory f) => f.CreateClient())
             .Bind<IQueryApiHttpTransport>().As(Singleton).To<QueryApiHttpTransport>()
