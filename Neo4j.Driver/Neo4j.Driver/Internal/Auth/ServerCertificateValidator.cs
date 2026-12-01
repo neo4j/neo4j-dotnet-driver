@@ -25,12 +25,16 @@ internal class ServerCertificateValidator : IServerCertificateValidator
 {
     private readonly INeo4jLogger _logger;
     private readonly TrustManager _trustManager;
-    private readonly IInternalX509CertificateLoader _certificateLoader = new InternalX509CertificateLoader();
+    private readonly IInternalX509CertificateLoader _certificateLoader;
 
-    public ServerCertificateValidator(INeo4jLogger logger, TrustManager trustManager)
+    public ServerCertificateValidator(
+        INeo4jLogger logger,
+        TrustManager trustManager,
+        IInternalX509CertificateLoader certificateLoader)
     {
         _logger = logger;
         _trustManager = trustManager;
+        _certificateLoader = certificateLoader;
     }
 
     public bool ValidateServerCertificate(

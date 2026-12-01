@@ -46,7 +46,10 @@ public class QueryApiHttpTransportTests
             ? new QueryApiTlsHttpSecurity(
                 context.Config,
                 context,
-                new ServerCertificateValidator(context.Neo4JLogger, context.EncryptionManager.TrustManager))
+                new ServerCertificateValidator(
+                    context.Neo4JLogger,
+                    context.EncryptionManager.TrustManager,
+                    new InternalX509CertificateLoader()))
             : new QueryApiPlainHttpSecurity();
         var client = new QueryApiHttpClientFactory(new QueryApiHttpHandlerFactory(context.Config, security)).CreateClient();
         return new QueryApiHttpTransport(_logger.Object, client);

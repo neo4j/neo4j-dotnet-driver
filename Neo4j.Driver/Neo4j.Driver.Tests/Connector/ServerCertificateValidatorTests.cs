@@ -33,6 +33,14 @@ public class ServerCertificateValidatorTests
     private static readonly Uri ServerUri = new("bolt://localhost:7687");
     private readonly AutoMocker _autoMocker = AutoMocker.ForTesting<ServerCertificateValidator>();
 
+    public ServerCertificateValidatorTests()
+    {
+        var realLoader = new InternalX509CertificateLoader();
+        _autoMocker.GetMock<IInternalX509CertificateLoader>()
+            .Setup(x => x.LoadCertificate(It.IsAny<byte[]>()))
+            .Returns((byte[] rawData) => realLoader.LoadCertificate(rawData));
+    }
+
     private bool Validate(X509Certificate certificate, SslPolicyErrors errors)
     {
         var validator = _autoMocker.CreateInstance<ServerCertificateValidator>();
@@ -77,5 +85,27 @@ public class ServerCertificateValidatorTests
         var result = Validate(certificate, SslPolicyErrors.RemoteCertificateNotAvailable);
 
         result.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ValidateServerCertificate_ChecksTheCertificateTheLoaderProduces()
+    {
+        using var presented = LoopbackHttpServer.SelfSignedCertificate("CN=presented");
+        using var loaded = LoopbackHttpServer.SelfSignedCertificate("CN=loaded");
+        _autoMocker.GetMock<IInternalX509CertificateLoader>()
+            .Setup(x => x.LoadCertificate(It.IsAny<byte[]>()))
+            .Returns(loaded);
+        _autoMocker.GetMock<TrustManager>()
+            .Setup(
+                x => x.ValidateServerCertificate(
+                    ServerUri,
+                    It.Is<X509Certificate2>(c => c.Subject == "CN=loaded"),
+                    It.IsAny<X509Chain>(),
+                    SslPolicyErrors.None))
+            .Returns(true);
+
+        var result = Validate(presented, SslPolicyErrors.None);
+
+        result.Should().BeTrue();
     }
 }
