@@ -73,6 +73,17 @@ public class QueryApiProtocolAdapterTests
         result.Should().BeTrue();
     }
 
+    private (Mock<IInternalAsyncSession> Session, Mock<IResultCursor> Cursor) FactoryCreatesAPingSession()
+    {
+        var cursor = new Mock<IResultCursor>();
+        var session = new Mock<IInternalAsyncSession>();
+        session.Setup(s => s.RunAsync("CALL db.ping()")).ReturnsAsync(cursor.Object);
+        _sessionFactory
+            .Setup(f => f.CreateSession(It.IsAny<SessionConfig>(), It.IsAny<bool>()))
+            .Returns(session.Object);
+        return (session, cursor);
+    }
+
     [Fact]
     public async Task VerifyConnectivityAndGetInfoAsync_ReturnsServerInfoFromVerifier()
     {
@@ -80,6 +91,7 @@ public class QueryApiProtocolAdapterTests
         _connectivityVerifier
             .Setup(h => h.VerifyAsync(default))
             .ReturnsAsync(serverInfo);
+        FactoryCreatesAPingSession();
 
         var result = await CreateAdapter().VerifyConnectivityAndGetInfoAsync();
 
@@ -97,5 +109,51 @@ public class QueryApiProtocolAdapterTests
         var act = () => CreateAdapter().VerifyConnectivityAndGetInfoAsync();
 
         await act.Should().ThrowAsync<ServiceUnavailableException>().WithMessage("down");
+    }
+
+    [Fact]
+    public async Task VerifyConnectivityAndGetInfoAsync_PingsTheSystemDatabaseWithTheDriversAuth()
+    {
+        _connectivityVerifier.Setup(h => h.VerifyAsync(default)).ReturnsAsync(new Mock<IServerInfo>().Object);
+        var (session, cursor) = FactoryCreatesAPingSession();
+        SessionConfig? created = null;
+        _sessionFactory
+            .Setup(f => f.CreateSession(It.IsAny<SessionConfig>(), It.IsAny<bool>()))
+            .Callback<SessionConfig, bool>((config, _) => created = config)
+            .Returns(session.Object);
+        var consumed = false;
+        cursor.Setup(c => c.ConsumeAsync()).Callback(() => consumed = true).ReturnsAsync(Mock.Of<IResultSummary>());
+
+        await CreateAdapter().VerifyConnectivityAndGetInfoAsync();
+
+        created!.Database.Should().Be("system");
+        created.AuthToken.Should().BeNull();
+        consumed.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task VerifyConnectivityAndGetInfoAsync_WhenThePingIsRejected_Throws()
+    {
+        _connectivityVerifier.Setup(h => h.VerifyAsync(default)).ReturnsAsync(new Mock<IServerInfo>().Object);
+        var (session, _) = FactoryCreatesAPingSession();
+        session.Setup(s => s.RunAsync("CALL db.ping()"))
+            .ThrowsAsync(new AuthenticationException("The client is unauthorized due to authentication failure."));
+
+        var act = () => CreateAdapter().VerifyConnectivityAndGetInfoAsync();
+
+        await act.Should().ThrowAsync<AuthenticationException>();
+    }
+
+    [Fact]
+    public async Task VerifyConnectivityAndGetInfoAsync_WhenThePingFailsWhileBeingConsumed_Throws()
+    {
+        _connectivityVerifier.Setup(h => h.VerifyAsync(default)).ReturnsAsync(new Mock<IServerInfo>().Object);
+        var (_, cursor) = FactoryCreatesAPingSession();
+        cursor.Setup(c => c.ConsumeAsync())
+            .ThrowsAsync(new ClientException("Neo.ClientError.Security.Forbidden", "forbidden"));
+
+        var act = () => CreateAdapter().VerifyConnectivityAndGetInfoAsync();
+
+        await act.Should().ThrowAsync<ClientException>();
     }
 }

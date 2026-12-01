@@ -48,8 +48,20 @@ internal class QueryApiProtocolAdapter : IQueryApiProtocolAdapter
         return Task.FromResult(true);
     }
     
-    public Task<IServerInfo> VerifyConnectivityAndGetInfoAsync()
+    public async Task<IServerInfo> VerifyConnectivityAndGetInfoAsync()
     {
-        return _connectivityVerifier.VerifyAsync();
+        var serverInfo = await _connectivityVerifier.VerifyAsync().ConfigureAwait(false);
+        await PingAsync(SessionConfig.Builder.WithDatabase("system").Build()).ConfigureAwait(false);
+        return serverInfo;
+    }
+
+    private async Task PingAsync(SessionConfig config)
+    {
+        var session = _sessionFactory.CreateSession(config, false);
+        await using (session.ConfigureAwait(false))
+        {
+            var cursor = await session.RunAsync("CALL db.ping()").ConfigureAwait(false);
+            await cursor.ConsumeAsync().ConfigureAwait(false);
+        }
     }
 }
