@@ -18,6 +18,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Neo4j.Driver.Internal.Routing;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
@@ -57,6 +58,21 @@ internal class QueryApiProtocolAdapter : IQueryApiProtocolAdapter
         return Task.FromResult(true);
     }
     
+    public Task<bool> SupportsReAuthAsync()
+    {
+        return Task.FromResult(true);
+    }
+
+    public IRoutingTable GetRoutingTable(string database)
+    {
+        return new RoutingTable(database, []);
+    }
+
+    public Task<IRoutingTable> ForceRoutingTableUpdateAsync(string database, Bookmarks bookmarks)
+    {
+        return Task.FromResult<IRoutingTable>(new RoutingTable(database, []));
+    }
+
     public async Task<IServerInfo> VerifyConnectivityAndGetInfoAsync()
     {
         var serverInfo = await _connectivityVerifier.VerifyAsync().ConfigureAwait(false);

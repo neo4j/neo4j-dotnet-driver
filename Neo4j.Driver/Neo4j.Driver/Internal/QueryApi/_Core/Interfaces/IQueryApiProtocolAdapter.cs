@@ -16,14 +16,23 @@
 #nullable enable
 
 using System.Threading.Tasks;
+using Neo4j.Driver.Internal.Routing;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
-internal interface IQueryApiProtocolAdapter : IAuthenticationVerifier
+internal interface IQueryApiProtocolAdapter
 {
     IInternalAsyncSession CreateSession(SessionConfig config, bool reactive, bool telemetryEnabled);
 
     Task<bool> SupportsMultiDbAsync();
 
+    Task<bool> SupportsReAuthAsync();
+
     Task<IServerInfo> VerifyConnectivityAndGetInfoAsync();
+
+    Task<bool> VerifyAuthenticationAsync(IAuthToken authToken);
+
+    IRoutingTable GetRoutingTable(string database);
+
+    Task<IRoutingTable> ForceRoutingTableUpdateAsync(string database, Bookmarks bookmarks);
 }

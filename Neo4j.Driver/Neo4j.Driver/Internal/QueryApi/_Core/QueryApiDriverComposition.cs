@@ -19,6 +19,7 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Net.Http;
 using System.Threading.Tasks;
+using Neo4j.Driver.Internal.Routing;
 using Neo4j.Driver.Internal.Auth;
 using Pure.DI;
 using static Pure.DI.Lifetime;
@@ -36,7 +37,7 @@ internal interface IQueryApiSharedDriverServices
     [Export] IServerDiscovery ServerDiscovery();
 }
 
-internal partial class QueryApiDriverComposition : IProtocolAdapter, IAuthenticationVerifier, IQueryApiSharedDriverServices
+internal partial class QueryApiDriverComposition : IProtocolAdapter, IQueryApiSharedDriverServices
 {
     public IInternalAsyncSession CreateSession(SessionConfig config, bool reactive, bool telemetryEnabled)
     {
@@ -46,6 +47,21 @@ internal partial class QueryApiDriverComposition : IProtocolAdapter, IAuthentica
     public Task<bool> SupportsMultiDbAsync()
     {
         return ProtocolAdapter().SupportsMultiDbAsync();
+    }
+
+    public Task<bool> SupportsReAuthAsync()
+    {
+        return ProtocolAdapter().SupportsReAuthAsync();
+    }
+
+    public IRoutingTable GetRoutingTable(string database)
+    {
+        return ProtocolAdapter().GetRoutingTable(database);
+    }
+
+    public Task<IRoutingTable> ForceRoutingTableUpdateAsync(string database, Bookmarks bookmarks)
+    {
+        return ProtocolAdapter().ForceRoutingTableUpdateAsync(database, bookmarks);
     }
 
     public Task<IServerInfo> VerifyConnectivityAndGetInfoAsync()

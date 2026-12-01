@@ -137,12 +137,7 @@ internal sealed class Driver : IInternalDriver
 
     public Task<bool> SupportsSessionAuthAsync()
     {
-        if (_server is IReauthSupported irs)
-        {
-            return irs.SupportsReAuthAsync();
-        }
-
-        return Task.FromResult(true);
+        return _server.SupportsReAuthAsync();
     }
 
     public void Dispose()
@@ -190,38 +185,24 @@ internal sealed class Driver : IInternalDriver
 
     public async Task<bool> VerifyAuthenticationAsync(IAuthToken authToken)
     {
-        if (_server is IAuthenticationVerifier verifier)
+        if (IsClosed)
         {
-            return await verifier.VerifyAuthenticationAsync(authToken).ConfigureAwait(false);
+            ThrowDriverClosedException();
         }
 
-        var session = AsyncSession(x => x.WithAuthToken(authToken).WithDatabase("system")) as AsyncSession;
-        await using (session.ConfigureAwait(false))
-        {
-            return await session.VerifyConnectivityAsync().ConfigureAwait(false);
-        }
+        return await _server.VerifyAuthenticationAsync(authToken).ConfigureAwait(false);
     }
 
     //Non public facing api. Used for testing with testkit only
     public IRoutingTable GetRoutingTable(string database)
     {
-        if (_server is IRoutingSupported rs)
-        {
-            return rs.GetRoutingTable(database);
-        }
-
-        return new RoutingTable(database, []);
+        return _server.GetRoutingTable(database);
     }
 
     //Non public facing api. Used for testing with testkit only
     public Task<IRoutingTable> ForceRoutingTableUpdateAsync(string database, Bookmarks bookmarks)
     {
-        if (_server is IRoutingSupported rs)
-        {
-            return rs.ForceRoutingTableUpdateAsync(database, bookmarks);
-        }
-
-        return Task.FromResult<IRoutingTable>(new RoutingTable(database, []));
+        return _server.ForceRoutingTableUpdateAsync(database, bookmarks);
     }
 
     private void Close()

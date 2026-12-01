@@ -173,7 +173,7 @@ public class DriverTests
     {
         var token = AuthTokens.Basic("neo4j", "secret");
         var adapter = new Mock<IProtocolAdapter>();
-        adapter.As<IAuthenticationVerifier>().Setup(x => x.VerifyAuthenticationAsync(token)).ReturnsAsync(true);
+        adapter.Setup(x => x.VerifyAuthenticationAsync(token)).ReturnsAsync(true);
         var driver = new InternalDriver(
             new Uri("bolt://localhost"),
             adapter.Object,

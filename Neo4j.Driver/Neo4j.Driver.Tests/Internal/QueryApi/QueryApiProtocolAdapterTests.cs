@@ -67,6 +67,34 @@ public class QueryApiProtocolAdapterTests
     }
 
     [Fact]
+    public async Task SupportsReAuthAsync_ReturnsTrue()
+    {
+        var result = await CreateAdapter().SupportsReAuthAsync();
+
+        result.Should().BeTrue();
+    }
+
+    [Fact]
+    public void GetRoutingTable_ReturnsAnEmptyTableForTheDatabase()
+    {
+        var table = CreateAdapter().GetRoutingTable("movies");
+
+        table.Database.Should().Be("movies");
+        table.Readers.Should().BeEmpty();
+        table.Writers.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ForceRoutingTableUpdateAsync_ReturnsAnEmptyTableForTheDatabase()
+    {
+        var table = await CreateAdapter().ForceRoutingTableUpdateAsync("movies", Bookmarks.From(Array.Empty<string>()));
+
+        table.Database.Should().Be("movies");
+        table.Readers.Should().BeEmpty();
+        table.Writers.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task SupportsMultiDbAsync_ReturnsTrue()
     {
         var result = await CreateAdapter().SupportsMultiDbAsync();

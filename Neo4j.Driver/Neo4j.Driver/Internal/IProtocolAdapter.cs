@@ -15,6 +15,7 @@
 
 using System;
 using System.Threading.Tasks;
+using Neo4j.Driver.Internal.Routing;
 
 namespace Neo4j.Driver.Internal;
 
@@ -31,5 +32,9 @@ internal interface IProtocolAdapter : IAsyncDisposable
         bool telemetryEnabled);
 
     Task<bool> SupportsMultiDbAsync();
+    Task<bool> SupportsReAuthAsync();
     Task<IServerInfo> VerifyConnectivityAndGetInfoAsync();
+    Task<bool> VerifyAuthenticationAsync(IAuthToken authToken);
+    IRoutingTable GetRoutingTable(string database);
+    Task<IRoutingTable> ForceRoutingTableUpdateAsync(string database, Bookmarks bookmarks);
 }
