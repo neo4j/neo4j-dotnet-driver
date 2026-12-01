@@ -51,7 +51,7 @@ namespace Neo4j.Driver.Internal.MessageHandling.V4_2
             handler.OnSuccess(new[]
                 {ServerVersionCollectorTests.TestMetadata, ConnectionIdCollectorTests.TestMetadata}.ToDictionary());
 
-            tracker.Verify(x => x.UpdateVersion(new ServerVersion(MajorVersion, MinorVersion, 0, null)), Times.Once);
+            tracker.Verify(x => x.UpdateVersion(ServerVersionCollectorTests.TestMetadataCollected), Times.Once);
             tracker.Verify(x => x.UpdateId(ConnectionIdCollectorTests.TestMetadataCollected), Times.Once);
         }
 
@@ -73,7 +73,7 @@ namespace Neo4j.Driver.Internal.MessageHandling.V4_2
         }
 
         [Fact]
-        public async Task ShouldUseProtocolVersionWhenPassedMetadata()
+        public async Task ShouldUseServerAgentFromMetadata()
         {
             var mockClient = new Mock<ISocketClient>();
 			mockClient.Setup(x => x.ConnectAsync(null)).Returns(Task.FromResult(new Mock<IBoltProtocol>().Object));
@@ -85,8 +85,7 @@ namespace Neo4j.Driver.Internal.MessageHandling.V4_2
 
             responseHandler.OnSuccess(new[] { ServerVersionCollectorTests.TestMetadata, ConnectionIdCollectorTests.TestMetadata }.ToDictionary());
 
-            //Ensure it is using the protocol version and not the version sent in the metadata
-            conn.Server.Agent.Should().ContainAll("Neo4j/" + MajorVersion + "." + MinorVersion + ".0");
+            conn.Server.Agent.Should().Be(ServerVersionCollectorTests.TestMetadataCollected.ToString());
         }
     }
 }
