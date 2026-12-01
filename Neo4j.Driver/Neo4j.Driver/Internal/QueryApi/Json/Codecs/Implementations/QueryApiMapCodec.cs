@@ -16,7 +16,9 @@
 #nullable enable
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using static Neo4j.Driver.Internal.QueryApi.QueryApiCodecHelper;
@@ -27,7 +29,7 @@ internal class QueryApiMapCodec : IQueryApiContainerCodec
 {
     public IEnumerable<object?> GetChildValues(object value)
     {
-        return ((IDictionary<string, object?>)value).Values;
+        return Entries(value).Select(entry => entry.Value);
     }
 
     public bool CanRead(string typeName)
@@ -45,23 +47,48 @@ internal class QueryApiMapCodec : IQueryApiContainerCodec
         return result;
     }
 
-    public bool CanWrite(object? value) => value is IDictionary<string, object?>;
+    public bool CanWrite(object? value) => value is IDictionary or IDictionary<string, object?>;
 
     public JsonNode? Write(object? value, IJsonValueEncoder recurse)
     {
-        if (value is not IDictionary<string, object?> dict)
+        if (value is not (IDictionary or IDictionary<string, object?>))
         {
-            throw new ArgumentException("Value must be an IDictionary<string, object?>.", nameof(value));
+            throw new ArgumentException("Value must be a dictionary.", nameof(value));
         }
 
         ArgumentNullException.ThrowIfNull(recurse);
 
         var obj = new JsonObject();
-        foreach (var (key, val) in dict)
+        foreach (var (key, val) in Entries(value))
         {
-            obj[key] = recurse.Encode(val);
+            obj[KeyAsString(key)] = recurse.Encode(val);
         }
 
         return CreateTypedEnvelope("Map", obj);
+    }
+
+    private static IEnumerable<(object Key, object? Value)> Entries(object value)
+    {
+        if (value is IDictionary dictionary)
+        {
+            var entries = dictionary.GetEnumerator();
+            while (entries.MoveNext())
+            {
+                yield return (entries.Key, entries.Value);
+            }
+        }
+        else
+        {
+            foreach (var (key, val) in (IDictionary<string, object?>)value)
+            {
+                yield return (key, val);
+            }
+        }
+    }
+
+    private static string KeyAsString(object key)
+    {
+        return key as string ?? throw new ProtocolException(
+            $"Map keys must be strings, but found a key of type {key.GetType().FullName}.");
     }
 }

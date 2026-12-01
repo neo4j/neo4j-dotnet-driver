@@ -62,7 +62,9 @@ internal class QueryApiPrimitiveCodec : IQueryApiTypeCodec
             null
             or bool
             or double or float
-            or long or int or short or sbyte
+            or long or int or short or sbyte or byte
+            or decimal
+            or char
             or string
             or byte[];
     }
@@ -75,7 +77,9 @@ internal class QueryApiPrimitiveCodec : IQueryApiTypeCodec
             bool b => CreateTypedEnvelope("Boolean", JsonValue.Create(b)),
             double d => CreateTypedEnvelope("Float", JsonValue.Create(FormatFloat(d))),
             float f => CreateTypedEnvelope("Float", JsonValue.Create(FormatFloat(f))),
-            long or int or short or sbyte => CreateTypedEnvelope("Integer", JsonValue.Create(FormatInteger(value))),
+            decimal m => CreateTypedEnvelope("Float", JsonValue.Create(FormatFloat(Convert.ToDouble(m)))),
+            long or int or short or sbyte or byte => CreateTypedEnvelope("Integer", JsonValue.Create(FormatInteger(value))),
+            char c => CreateTypedEnvelope("String", JsonValue.Create(c.ToString())),
             string s => CreateTypedEnvelope("String", JsonValue.Create(s)),
             byte[] bytes => CreateTypedEnvelope("Base64", JsonValue.Create(_base64Codec.Encode(bytes))),
             _ => throw new InvalidOperationException($"Unsupported type: {value.GetType().Name}")

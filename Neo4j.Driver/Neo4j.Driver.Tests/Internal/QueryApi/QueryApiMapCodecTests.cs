@@ -15,6 +15,8 @@
 
 #nullable enable
 
+using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -34,7 +36,11 @@ public class QueryApiMapCodecTests
     public void CanRead_CorrectTypes() => CanRead(_subject, "Map");
 
     [Fact]
-    public void CanWrite_CorrectTypes() => CanWrite(_subject, typeof(IDictionary<string, object?>));
+    public void CanWrite_CorrectTypes() => CanWrite(
+        _subject,
+        typeof(IDictionary<string, object?>),
+        typeof(Dictionary<string, string>),
+        typeof(Hashtable));
 
     [Fact]
     public void GetChildValues_ReturnsMapValues()
@@ -42,6 +48,46 @@ public class QueryApiMapCodecTests
         var map = new Dictionary<string, object?> { ["a"] = 1L, ["b"] = "hi" };
 
         _subject.GetChildValues(map).Should().BeEquivalentTo(new object?[] { 1L, "hi" });
+    }
+
+    [Fact]
+    public void GetChildValues_ReturnsTheValuesOfAnyDictionary()
+    {
+        var map = new Hashtable { ["a"] = 1L };
+
+        _subject.GetChildValues(map).Should().BeEquivalentTo(new object?[] { 1L });
+    }
+
+    [Fact]
+    public void Write_EncodesTheEntriesOfAStringDictionary()
+    {
+        var encodedValue = new JsonObject { ["$type"] = "String", ["_value"] = "v" };
+        var encoder = new Mock<IJsonValueEncoder>();
+        encoder.Setup(e => e.Encode("v")).Returns(encodedValue);
+
+        var result = _subject.Write(new Dictionary<string, string> { ["k"] = "v" }, encoder.Object)!;
+
+        result["_value"]!.AsObject()["k"].Should().BeSameAs(encodedValue);
+    }
+
+    [Fact]
+    public void Write_EncodesTheEntriesOfANonGenericDictionary()
+    {
+        var encodedValue = new JsonObject { ["$type"] = "Integer", ["_value"] = "1" };
+        var encoder = new Mock<IJsonValueEncoder>();
+        encoder.Setup(e => e.Encode(1L)).Returns(encodedValue);
+
+        var result = _subject.Write(new Hashtable { ["k"] = 1L }, encoder.Object)!;
+
+        result["_value"]!.AsObject()["k"].Should().BeSameAs(encodedValue);
+    }
+
+    [Fact]
+    public void Write_Throws_WhenAKeyIsNotAString()
+    {
+        var act = () => _subject.Write(new Hashtable { [1] = 1L }, Mock.Of<IJsonValueEncoder>());
+
+        act.Should().Throw<ProtocolException>();
     }
 
     [Fact]

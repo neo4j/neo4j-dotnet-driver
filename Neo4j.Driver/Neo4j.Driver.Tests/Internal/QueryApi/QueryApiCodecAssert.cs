@@ -16,6 +16,7 @@
 #nullable enable
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Text.Json.Nodes;
 using FluentAssertions;
@@ -54,7 +55,12 @@ internal static class QueryApiCodecAssert
         (typeof(byte[]), new byte[] { 1, 2, 3 }),
         (typeof(List<object?>), new List<object?>()),
         (typeof(object[]), new object?[] { 3.14, "📘", false }),
-        (typeof(IDictionary<string, object?>), new Dictionary<string, object?>())
+        (typeof(IDictionary<string, object?>), new Dictionary<string, object?>()),
+        (typeof(byte), (byte)1),
+        (typeof(decimal), 1.5m),
+        (typeof(char), 'a'),
+        (typeof(Dictionary<string, string>), new Dictionary<string, string>()),
+        (typeof(Hashtable), new Hashtable())
     ];
 
     public static void CanRead(IQueryApiTypeCodec codec, params string[] owned)

@@ -41,7 +41,10 @@ public class QueryApiPrimitiveCodecTests
         [42L, "Integer", "\"42\""],
         [7, "Integer", "\"7\""],
         [3.5, "Float", "\"3.5\""],
-        ["hi", "String", "\"hi\""]
+        ["hi", "String", "\"hi\""],
+        [(byte)7, "Integer", "\"7\""],
+        [1.5m, "Float", "\"1.5\""],
+        ['x', "String", "\"x\""]
     ];
 
     [Theory]
@@ -128,6 +131,9 @@ public class QueryApiPrimitiveCodecTests
             typeof(int),
             typeof(short),
             typeof(sbyte),
+            typeof(byte),
+            typeof(decimal),
+            typeof(char),
             typeof(double),
             typeof(float),
             typeof(string),
