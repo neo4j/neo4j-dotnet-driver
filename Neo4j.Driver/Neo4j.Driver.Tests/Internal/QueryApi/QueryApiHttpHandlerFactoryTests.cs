@@ -17,6 +17,7 @@
 
 using System;
 using System.Net.Http;
+using System.Threading;
 using FluentAssertions;
 using FluentAssertions.Execution;
 using Moq;
@@ -56,6 +57,34 @@ public class QueryApiHttpHandlerFactoryTests
         handler.MaxConnectionsPerServer.Should().Be(11);
         handler.PooledConnectionIdleTimeout.Should().Be(TimeSpan.FromMinutes(3));
         handler.PooledConnectionLifetime.Should().Be(TimeSpan.FromMinutes(20));
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(-5000)]
+    [InlineData(-60000)]
+    public void CreateHandler_TreatsAnyNegativeIdleTimeoutAsNoLimit(int milliseconds)
+    {
+        var factory = CreateFactory(
+            builder => builder.WithConnectionIdleTimeout(TimeSpan.FromMilliseconds(milliseconds)));
+
+        using var handler = factory.CreateHandler();
+
+        handler.PooledConnectionIdleTimeout.Should().Be(Timeout.InfiniteTimeSpan);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(-5000)]
+    [InlineData(-60000)]
+    public void CreateHandler_TreatsAnyNegativeMaxLifetimeAsNoLimit(int milliseconds)
+    {
+        var factory = CreateFactory(
+            builder => builder.WithMaxConnectionLifetime(TimeSpan.FromMilliseconds(milliseconds)));
+
+        using var handler = factory.CreateHandler();
+
+        handler.PooledConnectionLifetime.Should().Be(Timeout.InfiniteTimeSpan);
     }
 
     [Fact]

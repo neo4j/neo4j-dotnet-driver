@@ -15,7 +15,9 @@
 
 #nullable enable
 
+using System;
 using System.Net.Http;
+using System.Threading;
 
 namespace Neo4j.Driver.Internal.QueryApi;
 
@@ -37,11 +39,16 @@ internal class QueryApiHttpHandlerFactory : IQueryApiHttpHandlerFactory
             ConnectTimeout = _config.ConnectionTimeout,
             MaxConnectionsPerServer =
                 _config.MaxConnectionPoolSize == Config.Infinite ? int.MaxValue : _config.MaxConnectionPoolSize,
-            PooledConnectionIdleTimeout = _config.ConnectionIdleTimeout,
-            PooledConnectionLifetime = _config.MaxConnectionLifetime
+            PooledConnectionIdleTimeout = NegativeMeansNoLimit(_config.ConnectionIdleTimeout),
+            PooledConnectionLifetime = NegativeMeansNoLimit(_config.MaxConnectionLifetime)
         };
 
         _security.Apply(handler);
         return handler;
+    }
+
+    private static TimeSpan NegativeMeansNoLimit(TimeSpan timeout)
+    {
+        return timeout < TimeSpan.Zero ? Timeout.InfiniteTimeSpan : timeout;
     }
 }
