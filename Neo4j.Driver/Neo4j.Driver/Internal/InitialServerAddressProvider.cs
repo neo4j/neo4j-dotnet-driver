@@ -47,7 +47,11 @@ internal sealed class InitialServerAddressProvider : IInitialServerAddressProvid
         {
             // for now we convert this ServerAddress back to Uri
             var uri = new UriBuilder("neo4j://", address.Host, address.Port).Uri;
-            _driverContext.AddResolvedAddress(uri);
+            if (!uri.Host.Equals(_initAddress.Host, StringComparison.OrdinalIgnoreCase))
+            {
+                _driverContext.AddRedirectedAddress(uri);
+            }
+
             set.Add(uri);
         }
 

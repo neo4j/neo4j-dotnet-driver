@@ -382,7 +382,7 @@ public class SocketConnectionTests
             var connectionUri = new Uri("neo4j://localhost:7687");
             var context = new DriverContext(driverUri, AuthTokenManagers.None, new Config());
 
-            context.AddResolvedAddress(connectionUri);
+            context.AddRedirectedAddress(connectionUri);
 
             var conn = new SocketConnection(connectionUri, context, AuthTokens.None);
 
@@ -398,7 +398,7 @@ public class SocketConnectionTests
             var connectionUri = new Uri("neo4j://localhost:7687");
             var context = new DriverContext(driverUri, AuthTokenManagers.None, new Config());
 
-            context.AddResolvedAddress(connectionUri);
+            context.AddRedirectedAddress(connectionUri);
 
             var conn = new SocketConnection(connectionUri, context, AuthTokens.None);
 
@@ -413,7 +413,7 @@ public class SocketConnectionTests
             var connectionUri = new Uri("neo4j://[::1]:7687");
             var context = new DriverContext(driverUri, AuthTokenManagers.None, new Config());
 
-            context.AddResolvedAddress(connectionUri);
+            context.AddRedirectedAddress(connectionUri);
 
             var conn = new SocketConnection(connectionUri, context, AuthTokens.None);
 

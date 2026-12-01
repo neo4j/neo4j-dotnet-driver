@@ -71,15 +71,15 @@ internal sealed class DriverContext
     public IDictionary<string, string> RoutingContext { get; }
     public IHomeDbCache HomeDbCache { get; } = new HomeDbCache();
 
-    private readonly ConcurrentDictionary<string, byte> _resolvedAddresses = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, byte> _redirectedAddresses = new(StringComparer.OrdinalIgnoreCase);
 
-    internal void AddResolvedAddress(Uri uri)
+    internal void AddRedirectedAddress(Uri uri)
     {
-        _resolvedAddresses.TryAdd(Neo4jUri.RoutingAddress(uri), 0);
+        _redirectedAddresses.TryAdd(Neo4jUri.RoutingAddress(uri), 0);
     }
 
-    internal bool IsResolvedAddress(Uri uri)
+    internal bool IsRedirectedAddress(Uri uri)
     {
-        return _resolvedAddresses.ContainsKey(Neo4jUri.RoutingAddress(uri));
+        return _redirectedAddresses.ContainsKey(Neo4jUri.RoutingAddress(uri));
     }
 }

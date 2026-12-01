@@ -55,7 +55,7 @@ public class InitialServerAddressProviderTests
     }
 
     [Fact]
-    public void ShouldRecordResolvedAddressesOnTheDriverContext()
+    public void ShouldRecordRedirectedAddressesOnTheDriverContext()
     {
         var initUri = new Uri("neo4j://example.com:9999");
         var resolver = new ListAddressResolver(ServerAddress.From("localhost", 7687));
@@ -64,7 +64,21 @@ public class InitialServerAddressProviderTests
 
         var uris = provider.Get();
 
-        var recorded = uris.All(context.IsResolvedAddress);
-        recorded.Should().BeTrue(because: "connections to resolved addresses advertise the address they connect to");
+        var recorded = uris.All(context.IsRedirectedAddress);
+        recorded.Should().BeTrue(because: "connections to redirected addresses advertise the address they connect to");
+    }
+
+    [Fact]
+    public void ShouldNotRecordResolvedAddressesOnTheSameHost()
+    {
+        var initUri = new Uri("neo4j://example.com:9999");
+        var resolver = new ListAddressResolver(ServerAddress.From("example.com", 7687));
+        var context = new DriverContext(initUri, AuthTokenManagers.None, new Config());
+        var provider = new InitialServerAddressProvider(initUri, resolver, context);
+
+        var uris = provider.Get();
+
+        var recorded = uris.Any(context.IsRedirectedAddress);
+        recorded.Should().BeFalse(because: "the routing context already names this host");
     }
 }
