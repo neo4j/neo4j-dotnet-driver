@@ -582,4 +582,96 @@ public class ScopedTransactionTests
         await dispose.Should().ThrowAsync<HttpRequestException>();
         disposedRaised.Should().BeTrue();
     }
+
+    private static Func<int> CountDisposedEvents(ScopedTransaction subject)
+    {
+        var raised = 0;
+        subject.Disposed += (_, _) =>
+        {
+            raised++;
+            return Task.CompletedTask;
+        };
+
+        return () => raised;
+    }
+
+    [Fact]
+    public async Task CommitAsync_RaisesDisposedOnce_EvenWhenTheTransactionIsDisposedAfterwards()
+    {
+        var subject = await BegunTransactionAsync();
+        var raised = CountDisposedEvents(subject);
+
+        await subject.CommitAsync();
+        await subject.DisposeAsync();
+
+        raised().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task RollbackAsync_RaisesDisposed()
+    {
+        var subject = await BegunTransactionAsync();
+        var raised = CountDisposedEvents(subject);
+
+        await subject.RollbackAsync();
+
+        raised().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task CommitAsync_RaisesDisposed_WhenTheCommitFails()
+    {
+        _autoMocker.GetMock<ITransactionCommitter>()
+            .Setup(c => c.CommitAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(_connectionLost);
+        var subject = await BegunTransactionAsync();
+        var raised = CountDisposedEvents(subject);
+
+        var commit = () => subject.CommitAsync();
+        await commit.Should().ThrowAsync<Exception>();
+
+        raised().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task RunAsync_RaisesDisposed_WhenTheRunFailsOnTheServer()
+    {
+        _autoMocker.GetMock<ITransactionRunner>()
+            .Setup(r => r.RunAsync(It.IsAny<Query>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(_serverFailure);
+        var subject = await BegunTransactionAsync();
+        var raised = CountDisposedEvents(subject);
+
+        var run = () => subject.RunAsync(new Query("RETURN 1/0"));
+        await run.Should().ThrowAsync<ClientException>();
+
+        raised().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task RunAsync_RaisesDisposed_WhenTheRunReturnsADeferredFailure()
+    {
+        var lifecycle = _autoMocker.Get<ITransactionLifecycle>();
+        _autoMocker.GetMock<ITransactionRunner>()
+            .Setup(r => r.RunAsync(It.IsAny<Query>(), It.IsAny<CancellationToken>()))
+            .Callback(() => lifecycle.FailDeferred(new ResponsePipelineError(_serverFailure)))
+            .ReturnsAsync(Mock.Of<IResultCursor>());
+        var subject = await BegunTransactionAsync();
+        var raised = CountDisposedEvents(subject);
+
+        await subject.RunAsync(new Query("RETURN 1/0"));
+
+        raised().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task RunAsync_DoesNotRaiseDisposed_WhenTheRunSucceeds()
+    {
+        var subject = await BegunTransactionAsync();
+        var raised = CountDisposedEvents(subject);
+
+        await subject.RunAsync(new Query("RETURN 1"));
+
+        raised().Should().Be(0);
+    }
 }

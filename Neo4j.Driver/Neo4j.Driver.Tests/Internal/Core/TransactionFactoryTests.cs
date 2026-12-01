@@ -35,6 +35,7 @@ public class TransactionFactoryTests
 
     public TransactionFactoryTests()
     {
+        _autoMocker.Use<ITransactionLifecycle>(new TransactionLifecycle());
         _autoMocker.GetMock<ITransactionRollbacker>()
             .Setup(x => x.RollbackAsync(It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
@@ -72,6 +73,16 @@ public class TransactionFactoryTests
         var transaction = await CreateFactory().BeginTransactionAsync(_options);
 
         await transaction.DisposeAsync();
+
+        _transactionScope.Verify(s => s.Dispose(), Times.Once);
+    }
+
+    [Fact]
+    public async Task CommittingTheTransaction_DisposesTheTransactionScope()
+    {
+        var transaction = await CreateFactory().BeginTransactionAsync(_options);
+
+        await transaction.CommitAsync();
 
         _transactionScope.Verify(s => s.Dispose(), Times.Once);
     }

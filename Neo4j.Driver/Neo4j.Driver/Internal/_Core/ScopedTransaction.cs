@@ -33,6 +33,7 @@ internal class ScopedTransaction : IScopedTransaction
     private readonly List<Task<IResultCursor>> _runs = [];
 
     private bool _disposed;
+    private bool _released;
 
     public ScopedTransaction(
         ITransactionBeginner beginner,
@@ -84,6 +85,18 @@ internal class ScopedTransaction : IScopedTransaction
         _logger.LogDebug("Committing transaction");
         try
         {
+            await ConsumeAndCommitAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            await ReleaseIfFinishedAsync().ConfigureAwait(false);
+        }
+    }
+
+    private async Task ConsumeAndCommitAsync()
+    {
+        try
+        {
             await ConsumeCursorsAsync().ConfigureAwait(false);
             await SendCommitAsync().ConfigureAwait(false);
         }
@@ -99,14 +112,21 @@ internal class ScopedTransaction : IScopedTransaction
     public async Task RollbackAsync()
     {
         _lifecycle.EnsureCanRollback();
-        await ConsumeCursorsAsync().ConfigureAwait(false);
-        if (_lifecycle.GetState() == TransactionState.Failed)
+        try
         {
-            return;
-        }
+            await ConsumeCursorsAsync().ConfigureAwait(false);
+            if (_lifecycle.GetState() == TransactionState.Failed)
+            {
+                return;
+            }
 
-        _logger.LogDebug("Rolling back transaction");
-        await SendRollbackAsync().ConfigureAwait(false);
+            _logger.LogDebug("Rolling back transaction");
+            await SendRollbackAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            await ReleaseIfFinishedAsync().ConfigureAwait(false);
+        }
     }
 
     public Task<IResultCursor> RunAsync(string query)
@@ -143,6 +163,10 @@ internal class ScopedTransaction : IScopedTransaction
             _lifecycle.Fail(ex);
             throw;
         }
+        finally
+        {
+            await ReleaseIfFinishedAsync().ConfigureAwait(false);
+        }
     }
 
     public async ValueTask DisposeAsync()
@@ -163,8 +187,27 @@ internal class ScopedTransaction : IScopedTransaction
         }
         finally
         {
-            await Disposed.FireAsync().ConfigureAwait(false);
+            await ReleaseAsync().ConfigureAwait(false);
         }
+    }
+
+    private Task ReleaseIfFinishedAsync()
+    {
+        var finished = _lifecycle.GetState() is TransactionState.Committed
+            or TransactionState.RolledBack
+            or TransactionState.Failed;
+        return finished ? ReleaseAsync() : Task.CompletedTask;
+    }
+
+    private async Task ReleaseAsync()
+    {
+        if (_released)
+        {
+            return;
+        }
+
+        _released = true;
+        await Disposed.FireAsync().ConfigureAwait(false);
     }
 
     private async Task ConsumeCursorsAsync()
