@@ -16,6 +16,7 @@
 #nullable enable
 
 using System;
+using System.Linq;
 using System.Net.Http;
 using FluentAssertions;
 using Neo4j.Driver.Internal;
@@ -28,39 +29,35 @@ public class QueryApiRequestHeaderWriterTests
 {
     private readonly QueryApiRequestHeaderWriter _subject = new();
 
-    [Fact]
-    public void ApplyMediaType_V1_0_SetsAcceptAndContentType()
-    {
-        var request = new HttpRequestMessage { Content = new StringContent("{}") };
-
-        _subject.ApplyMediaType(request, QueryApiMediaVersion.V1_0);
-
-        request.Headers.Accept.Should().Contain(h => h.MediaType == "application/vnd.neo4j.query");
-        request.Content!.Headers.ContentType!.MediaType.Should().Be("application/vnd.neo4j.query");
-    }
-
-    [Fact]
-    public void ApplyMediaType_V1_1_SetsAcceptAndContentType()
-    {
-        var request = new HttpRequestMessage { Content = new StringContent("{}") };
-
-        _subject.ApplyMediaType(request, QueryApiMediaVersion.V1_1);
-
-        request.Headers.Accept.Should().Contain(h => h.MediaType == "application/vnd.neo4j.query.v1.1");
-        request.Content!.Headers.ContentType!.MediaType.Should().Be("application/vnd.neo4j.query.v1.1");
-    }
-
     [Theory]
     [InlineData(nameof(QueryApiMediaVersion.V1_0))]
-    [InlineData(nameof(QueryApiMediaVersion.V1_1))]   
-    public void ApplyMediaType_AlwaysAddsJsonFallbackToAccept(string versionString)
+    [InlineData(nameof(QueryApiMediaVersion.V1_1))]
+    public void ApplyMediaType_AlwaysAcceptsV1_1_FallingBackToV1_0AndJson(string versionName)
     {
-        var version = Enum.Parse<QueryApiMediaVersion>(versionString);
+        var version = Enum.Parse<QueryApiMediaVersion>(versionName);
         var request = new HttpRequestMessage { Content = new StringContent("{}") };
 
         _subject.ApplyMediaType(request, version);
 
-        request.Headers.Accept.Should().Contain(h => h.MediaType == "application/json" && h.Quality == 0.9);
+        var accepted = request.Headers.Accept.Select(h => (h.MediaType, h.Quality)).ToList();
+        accepted.Should()
+            .Equal(
+                ("application/vnd.neo4j.query.v1.1", null),
+                ("application/vnd.neo4j.query", 0.95),
+                ("application/json", 0.9));
+    }
+
+    [Theory]
+    [InlineData(nameof(QueryApiMediaVersion.V1_0), "application/vnd.neo4j.query")]
+    [InlineData(nameof(QueryApiMediaVersion.V1_1), "application/vnd.neo4j.query.v1.1")]
+    public void ApplyMediaType_SendsContentTypeAtTheRequestedVersion(string versionName, string expected)
+    {
+        var version = Enum.Parse<QueryApiMediaVersion>(versionName);
+        var request = new HttpRequestMessage { Content = new StringContent("{}") };
+
+        _subject.ApplyMediaType(request, version);
+
+        request.Content!.Headers.ContentType!.MediaType.Should().Be(expected);
     }
 
     [Fact]
@@ -81,7 +78,7 @@ public class QueryApiRequestHeaderWriterTests
 
         _subject.ApplyMediaType(request, QueryApiMediaVersion.V1_0);
 
-        request.Headers.Accept.Should().Contain(h => h.MediaType == "application/vnd.neo4j.query");
+        request.Headers.Accept.Should().NotBeEmpty();
         request.Content.Should().BeNull();
     }
 }

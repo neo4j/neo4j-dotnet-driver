@@ -27,7 +27,8 @@ internal class QueryApiRequestHeaderWriter : IQueryApiRequestHeaderWriter
     {
         var mediaType = ToMediaType(version);
 
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(mediaType));
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(ToMediaType(QueryApiMediaVersion.V1_1)));
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(ToMediaType(QueryApiMediaVersion.V1_0), 0.95));
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json", 0.9));
 
         request.Content?.Headers.ContentType = new MediaTypeHeaderValue(mediaType);
