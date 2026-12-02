@@ -382,6 +382,8 @@ public class SocketConnectionTests
             var connectionUri = new Uri("neo4j://localhost:7687");
             var context = new DriverContext(driverUri, AuthTokenManagers.None, new Config());
 
+            context.AddRedirectedAddress(connectionUri);
+
             var conn = new SocketConnection(connectionUri, context, AuthTokens.None);
 
             conn.RoutingContext["address"].Should().Be(
@@ -396,6 +398,8 @@ public class SocketConnectionTests
             var connectionUri = new Uri("neo4j://localhost:7687");
             var context = new DriverContext(driverUri, AuthTokenManagers.None, new Config());
 
+            context.AddRedirectedAddress(connectionUri);
+
             var conn = new SocketConnection(connectionUri, context, AuthTokens.None);
 
             conn.RoutingContext["policy"].Should().Be("my_policy");
@@ -408,6 +412,8 @@ public class SocketConnectionTests
             var driverUri = new Uri("neo4j://example.com:9999");
             var connectionUri = new Uri("neo4j://[::1]:7687");
             var context = new DriverContext(driverUri, AuthTokenManagers.None, new Config());
+
+            context.AddRedirectedAddress(connectionUri);
 
             var conn = new SocketConnection(connectionUri, context, AuthTokens.None);
 
@@ -429,6 +435,22 @@ public class SocketConnectionTests
                 "127.0.0.1:9000",
                 because: "routing context address must stay as the original configured router, " +
                           "not change to the address of each discovered cluster member");
+        }
+
+        [Fact]
+        public void ShouldPreserveOriginalAddressWhenConnectingToClusterMemberOnDifferentHost()
+        {
+            var driverUri = new Uri("neo4j://db.endpoints.neo4j.io:7687");
+            var clusterMemberUri = new Uri("neo4j://a-db.endpoints.neo4j.io:7687");
+            var context = new DriverContext(driverUri, AuthTokenManagers.None, new Config());
+
+            var conn = new SocketConnection(clusterMemberUri, context, AuthTokens.None);
+
+            var address = conn.RoutingContext["address"];
+            address.Should().Be(
+                "db.endpoints.neo4j.io:7687",
+                because: "servers build member addresses from the routing context address, " +
+                          "so a member's own address would be prefixed again");
         }
     }
 }

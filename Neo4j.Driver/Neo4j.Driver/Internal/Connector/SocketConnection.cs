@@ -66,19 +66,12 @@ internal sealed class SocketConnection : IConnection
         AuthTokenManager = context.AuthTokenManager;
         _protocolFactory = BoltProtocolFactory.Default;
 
-        if (context.RoutingContext != null)
+        if (context.RoutingContext != null && context.IsRedirectedAddress(uri))
         {
-            if (!uri.Host.Equals(HostFromRoutingAddress(), StringComparison.OrdinalIgnoreCase))
+            _routingContext = new Dictionary<string, string>(context.RoutingContext)
             {
-                var authority = uri.IsDefaultPort
-                    ? $"{uri.Host}:{Neo4jUri.DefaultBoltPort}"
-                    : $"{uri.Host}:{uri.Port}";
-
-                _routingContext = new Dictionary<string, string>(context.RoutingContext)
-                {
-                    ["address"] = authority
-                };
-            }
+                ["address"] = Neo4jUri.RoutingAddress(uri)
+            };
         }
     }
 
@@ -496,17 +489,6 @@ internal sealed class SocketConnection : IConnection
     public Task RollbackTransactionAsync()
     {
         return BoltProtocol.RollbackTransactionAsync(this);
-    }
-
-    private string HostFromRoutingAddress()
-    {
-        var address = Context.RoutingContext.GetValueOrDefault("address", string.Empty);
-
-        if (!address.Contains(':'))
-            return address;
-
-        var host = address[..address.LastIndexOf(':')];
-        return host.Trim('[', ']');
     }
 
     private ValueTask HandleAuthErrorAsync(IResponsePipeline responsePipeline)

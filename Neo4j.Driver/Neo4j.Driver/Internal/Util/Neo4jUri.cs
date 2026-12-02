@@ -139,6 +139,11 @@ internal static class Neo4jUri
         return context;
     }
 
+    internal static string RoutingAddress(Uri uri)
+    {
+        return uri.IsDefaultPort ? $"{uri.Host}:{DefaultBoltPort}" : $"{uri.Host}:{uri.Port}";
+    }
+
     internal static void EnsureNoRoutingContextOnBolt(Uri uri)
     {
         if (!IsRoutingUri(uri) && !string.IsNullOrEmpty(uri.Query))
