@@ -103,12 +103,9 @@ internal partial class QueryApiDriverComposition : IProtocolAdapter, IQueryApiSh
             .Bind<HttpClient>().As(Singleton).To((IQueryApiHttpClientFactory f) => f.CreateClient())
             .Bind<IQueryApiHttpTransport>().As(Singleton).To<QueryApiHttpTransport>()
             .Bind<Func<SessionConfig, ILoggingContextTracker, ISessionScope>>()
-            .To<Func<SessionConfig, ILoggingContextTracker, ISessionScope>>(
-                ctx =>
-                {
-                    ctx.Inject<IQueryApiSharedDriverServices>(out var driver);
-                    return (config, tracker) => new QueryApiSessionComposition(config, tracker, driver);
-                })
+            .To((IQueryApiSharedDriverServices driver) =>
+                new Func<SessionConfig, ILoggingContextTracker, ISessionScope>(
+                    (config, tracker) => new QueryApiSessionComposition(config, tracker, driver)))
 
             .Bind<IQueryApiProtocolAdapter>().As(Singleton).To<QueryApiProtocolAdapter>()
             .Root<IQueryApiProtocolAdapter>("ProtocolAdapter", kind: RootKinds.Private | RootKinds.Method)

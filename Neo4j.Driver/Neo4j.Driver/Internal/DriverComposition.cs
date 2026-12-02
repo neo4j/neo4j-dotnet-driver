@@ -45,13 +45,7 @@ internal partial class DriverComposition : IDriverComposition
             .Bind<IDateTimeProvider>().To(_ => DateTimeProvider.Instance)
 
             .Bind<IEnumerable<IInternalEncryptionProfile>>()
-            .To(
-                ctx =>
-                {
-                    ctx.Inject<DriverContext>(out var driverContext);
-                    return driverContext.Config.PropertyEncryptionProfiles
-                        .Cast<IInternalEncryptionProfile>();
-                })
+            .To((DriverContext c) => c.Config.PropertyEncryptionProfiles.Cast<IInternalEncryptionProfile>())
 
             .Bind<IAeadCipher>().As(Singleton).To<AesGcmCipher>()
             .Bind<IAliasToKeyIdCache>().As(Singleton).To<AliasToKeyIdCache>()
