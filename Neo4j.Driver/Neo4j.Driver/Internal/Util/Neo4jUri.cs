@@ -42,6 +42,11 @@ internal static class Neo4jUri
         }
     }
 
+    public static bool IsQueryApiUri(Uri uri)
+    {
+        return uri.Scheme is "http" or "https";
+    }
+
     public static bool IsRoutingUri(Uri uri)
     {
         var scheme = uri.Scheme.ToLower();

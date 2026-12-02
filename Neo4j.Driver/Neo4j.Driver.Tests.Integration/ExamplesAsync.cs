@@ -26,6 +26,7 @@ namespace Neo4j.Driver.IntegrationTests;
 
 public class ExamplesAsync
 {
+    [QueryApiMinServerVersion("5.26.0")]
     public class AsyncSectionExamples : BaseAsyncExample
     {
         public AsyncSectionExamples(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -210,6 +211,7 @@ public class ExamplesAsync
     }
 
     [SuppressMessage("ReSharper", "xUnit1013")]
+    [QueryApiMinServerVersion("5.26.0")]
     public class AutocommitTransactionExample : BaseAsyncExample
     {
         public AutocommitTransactionExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -235,6 +237,7 @@ public class ExamplesAsync
         }
     }
 
+    [BoltSpecific]
     public class BasicAuthExample : BaseAsyncExample
     {
         public BasicAuthExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -263,6 +266,7 @@ public class ExamplesAsync
         }
     }
 
+    [BoltSpecific]
     public class ConfigConnectionTimeoutExample : BaseAsyncExample
     {
         public ConfigConnectionTimeoutExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -294,6 +298,7 @@ public class ExamplesAsync
         }
     }
 
+    [BoltSpecific]
     public class ConfigMaxRetryTimeExample : BaseAsyncExample
     {
         public ConfigMaxRetryTimeExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -325,6 +330,7 @@ public class ExamplesAsync
         }
     }
 
+    [BoltSpecific]
     public class ConfigTrustExample : BaseAsyncExample
     {
         public ConfigTrustExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -356,6 +362,7 @@ public class ExamplesAsync
         }
     }
 
+    [BoltSpecific]
     public class ConfigUnencryptedExample : BaseAsyncExample
     {
         public ConfigUnencryptedExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -387,6 +394,7 @@ public class ExamplesAsync
         }
     }
 
+    [BoltSpecific]
     public class CustomAuthExample : BaseAsyncExample
     {
         public CustomAuthExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -440,6 +448,7 @@ public class ExamplesAsync
         }
     }
 
+    [QueryApiMinServerVersion("5.26.0")]
     public class CypherErrorExample : BaseAsyncExample
     {
         public CypherErrorExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -477,6 +486,7 @@ public class ExamplesAsync
         }
     }
 
+    [BoltSpecific]
     public class DriverLifecycleExampleTest : BaseAsyncExample
     {
         public DriverLifecycleExampleTest(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -538,6 +548,7 @@ public class ExamplesAsync
         }
     }
 
+    [BoltSpecific]
     public class HelloWorldExampleTest : BaseAsyncExample
     {
         public HelloWorldExampleTest(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -591,6 +602,7 @@ public class ExamplesAsync
         // end::async-hello-world[]
     }
 
+    [BoltSpecific]
     public class DriverIntroductionExampleTest : BaseAsyncExample
     {
         public DriverIntroductionExampleTest(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -769,6 +781,7 @@ public class ExamplesAsync
         // end::driver-introduction-example[]
     }
 
+    [QueryApiMinServerVersion("5.26.0")]
     public class ReadWriteTransactionExample : BaseAsyncExample
     {
         public ReadWriteTransactionExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -804,6 +817,7 @@ public class ExamplesAsync
         }
     }
 
+    [QueryApiMinServerVersion("5.26.0")]
     public class ResultConsumeExample : BaseAsyncExample
     {
         public ResultConsumeExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -837,6 +851,7 @@ public class ExamplesAsync
         }
     }
 
+    [QueryApiMinServerVersion("5.26.0")]
     public class ResultRetainExample : BaseAsyncExample
     {
         public ResultRetainExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -952,6 +967,7 @@ public class ExamplesAsync
     }
 
     [SuppressMessage("ReSharper", "xUnit1013")]
+    [QueryApiMinServerVersion("5.26.0")]
     public class SessionExample : BaseAsyncExample
     {
         public SessionExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -977,6 +993,7 @@ public class ExamplesAsync
     }
 
     [SuppressMessage("ReSharper", "xUnit1013")]
+    [QueryApiMinServerVersion("5.26.0")]
     public class TransactionFunctionExample : BaseAsyncExample
     {
         public TransactionFunctionExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)

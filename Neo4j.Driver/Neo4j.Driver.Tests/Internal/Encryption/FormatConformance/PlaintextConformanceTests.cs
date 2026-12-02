@@ -15,6 +15,7 @@
 
 #nullable enable
 
+using Neo4j.Driver.Internal.Protocol;
 using System.Collections.Generic;
 using FluentAssertions;
 using Neo4j.Driver.Internal;

@@ -54,10 +54,10 @@ public class PropertyEncryptionException : ClientException
         return new FailureMessage
         {
             Message = message,
-            GqlStatus = GqlErrors.UnknownGqlStatus,
-            GqlStatusDescription = $"{GqlErrors.UnknownGqlStatusDescription} {message}",
-            GqlClassification = GqlErrors.UnknownError,
-            GqlDiagnosticRecord = GqlErrors.NewDefaultDiagnosticRecord()
+            GqlStatus = GqlErrorDefaults.UnknownGqlStatus,
+            GqlStatusDescription = $"{GqlErrorDefaults.UnknownGqlStatusDescription} {message}",
+            GqlClassification = GqlErrorDefaults.UnknownError,
+            GqlDiagnosticRecord = GqlErrorDefaults.NewDefaultDiagnosticRecord()
         };
     }
 }

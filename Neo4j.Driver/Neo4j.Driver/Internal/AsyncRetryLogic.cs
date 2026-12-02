@@ -34,14 +34,14 @@ internal class AsyncRetryLogic : IAsyncRetryLogic
     private readonly double _initialRetryDelayMs;
     private readonly double _jitterFactor;
 
-    private readonly INeo4jLogger _neo4JLogger;
+    private readonly ILogger _logger;
     private readonly double _maxRetryTimeMs;
     private readonly double _multiplier;
 
-    public AsyncRetryLogic(TimeSpan maxRetryTimeout, INeo4jLogger neo4JLogger)
+    public AsyncRetryLogic(TimeSpan maxRetryTimeout, ILogger logger)
     {
         _maxRetryTimeMs = maxRetryTimeout.TotalMilliseconds;
-        _neo4JLogger = neo4JLogger;
+        _logger = logger;
         _initialRetryDelayMs = InitialRetryDelayMs;
         _multiplier = RetryDelayMultiplier;
         _jitterFactor = RetryDelayJitterFactor;
@@ -73,7 +73,7 @@ internal class AsyncRetryLogic : IAsyncRetryLogic
                 if (shouldRetry)
                 {
                     delay = TimeSpan.FromMilliseconds(ComputeDelayWithJitter(delayMs));
-                    _neo4JLogger.Warn(e, $"Transaction failed and will be retried in {delay} ms.");
+                    _logger.LogWarning(e, "Transaction failed and will be retried in {delay} ms.", delay);
                     await Task.Delay(delay).ConfigureAwait(false); // blocking for this delay
                     delayMs *= _multiplier;
                 }
@@ -90,6 +90,6 @@ internal class AsyncRetryLogic : IAsyncRetryLogic
     private double ComputeDelayWithJitter(double delayMs)
     {
         var jitter = delayMs * _jitterFactor;
-        return delayMs - jitter + 2 * jitter * new Random(Guid.NewGuid().GetHashCode()).NextDouble();
+        return delayMs - jitter + 2 * jitter * Random.Shared.NextDouble();
     }
 }

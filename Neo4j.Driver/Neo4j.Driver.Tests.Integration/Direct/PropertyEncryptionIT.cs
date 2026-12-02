@@ -45,7 +45,7 @@ public sealed class PropertyEncryptionIT : DirectDriverTestBase
             .EnvelopeBuilder("integration-test", kes, repository)
             .Build();
 
-        await using var driver = GraphDatabase.Driver(
+        await using var driver = DefaultInstallation.CreateDriver(
             ServerEndPoint,
             AuthToken,
             builder => builder.WithPropertyEncryptionProfiles([profile]));

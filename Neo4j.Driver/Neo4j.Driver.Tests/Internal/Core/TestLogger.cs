@@ -25,6 +25,7 @@ namespace Neo4j.Driver.Tests.Internal.Core;
 internal class TestLogger(Type subjectType) : ILogger
 {
     private readonly string _prefix = $"[{subjectType.Name}]";
+    private readonly LogStateReader _logStateReader = new();
     private string _scopePrefix = "";
 
     private void WriteFormatted(string level, string messageTemplate, object?[] args, Exception? exception = null)
@@ -70,7 +71,7 @@ internal class TestLogger(Type subjectType) : ILogger
             _ => "???"
         };
 
-        if (LoggingHelpers.ExtractFormatAndArguments(state, out var template, out var args))
+        if (_logStateReader.ExtractFormatAndArguments(state, out var template, out var args))
             WriteFormatted(level, template, args, exception);
         else
             WriteFormatted(level, formatter(state, exception), [], exception);
@@ -80,7 +81,7 @@ internal class TestLogger(Type subjectType) : ILogger
 
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull
     {
-        if (!LoggingHelpers.TryBuildScopePrefix(state, out var prefix))
+        if (!_logStateReader.TryBuildScopePrefix(state, out var prefix))
         {
             return null;
         }

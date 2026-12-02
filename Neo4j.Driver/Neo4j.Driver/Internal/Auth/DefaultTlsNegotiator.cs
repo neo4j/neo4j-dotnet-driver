@@ -16,21 +16,16 @@
 using System;
 using System.IO;
 using System.Net.Security;
-using System.Security.Cryptography.X509Certificates;
 
 namespace Neo4j.Driver.Internal.Auth;
 
-internal sealed class DefaultTlsNegotiator : ITlsNegotiator
+internal class DefaultTlsNegotiator : ITlsNegotiator
 {
-    private readonly EncryptionManager _encryptionManager;
-    private readonly INeo4jLogger _neo4JLogger;
-    private readonly IInternalX509CertificateLoader _internalX509CertificateLoader 
-        = new InternalX509CertificateLoader();
+    private readonly IServerCertificateValidator _validator;
 
-    public DefaultTlsNegotiator(INeo4jLogger neo4JLogger, EncryptionManager encryptionManager)
+    public DefaultTlsNegotiator(IServerCertificateValidator validator)
     {
-        _neo4JLogger = neo4JLogger;
-        _encryptionManager = encryptionManager;
+        _validator = validator;
     }
 
     /// <inheritdoc/>
@@ -39,31 +34,6 @@ internal sealed class DefaultTlsNegotiator : ITlsNegotiator
         return new SslStream(
             stream,
             true,
-            (_, certificate, chain, errors) =>
-            {
-                if (errors.HasFlag(SslPolicyErrors.RemoteCertificateNotAvailable))
-                {
-                    _neo4JLogger?.Error(null, $"{GetType().Name}: Certificate not available.");
-                    return false;
-                }
-
-                var certData = certificate!.Export(X509ContentType.Cert);
-                var trust = _encryptionManager.TrustManager.ValidateServerCertificate(
-                    uri,
-                    _internalX509CertificateLoader.LoadCertificate(certData),
-                    chain,
-                    errors);
-
-                if (trust)
-                {
-                    _neo4JLogger?.Debug("Trust is established, resuming connection.");
-                }
-                else
-                {
-                    _neo4JLogger?.Error(null, "Trust not established, aborting communication.");
-                }
-
-                return trust;
-            });
+            (_, certificate, chain, errors) => _validator.ValidateServerCertificate(uri, certificate, chain, errors));
     }
 }

@@ -61,6 +61,21 @@ public class DriverTests
         }
     }
 
+    [Theory]
+    [InlineData("bolt")]
+    [InlineData("bolt+s")]
+    [InlineData("bolt+ssc")]
+    [InlineData("neo4j")]
+    [InlineData("neo4j+s")]
+    [InlineData("neo4j+ssc")]
+    public void ShouldAcceptEveryBoltScheme(string scheme)
+    {
+        using var driver = (InternalDriver)GraphDatabase.Driver($"{scheme}://localhost");
+
+        driver.Uri.Scheme.Should().Be(scheme);
+        driver.Uri.Port.Should().Be(7687);
+    }
+
     [Fact]
     public void ShouldErrorIfUriWrongFormat()
     {
@@ -151,6 +166,23 @@ public class DriverTests
         await driver.VerifyConnectivityAsync();
 
         mock.Verify(x => x.VerifyConnectivityAndGetInfoAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task ShouldVerifyAuthenticationThroughAProtocolAdapterThatVerifiesIt()
+    {
+        var token = AuthTokens.Basic("neo4j", "secret");
+        var adapter = new Mock<IProtocolAdapter>();
+        adapter.Setup(x => x.VerifyAuthenticationAsync(token)).ReturnsAsync(true);
+        var driver = new InternalDriver(
+            new Uri("bolt://localhost"),
+            adapter.Object,
+            TestDriverContext.MockContext,
+            Mock.Of<IDriverComposition>());
+
+        var verified = await driver.VerifyAuthenticationAsync(token);
+
+        verified.Should().BeTrue();
     }
 
     [Fact]

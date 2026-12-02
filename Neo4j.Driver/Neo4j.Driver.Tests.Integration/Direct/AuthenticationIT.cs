@@ -33,18 +33,19 @@ public sealed class AuthenticationIT : DirectDriverTestBase
     [RequireServerFact]
     public async Task AuthenticationErrorIfWrongAuthToken()
     {
-        await using var driver = GraphDatabase.Driver(ServerEndPoint, AuthTokens.Basic("fake", "fake"));
+        await using var driver = DefaultInstallation.CreateDriver(ServerEndPoint, AuthTokens.Basic("fake", "fake"));
         await using var session = driver.AsyncSession();
         var exc = await Record.ExceptionAsync(() => session.RunAsync("Return 1"));
 
         exc.Should()
             .BeOfType<AuthenticationException>()
             .Which
-            .Message.Should()
-            .Contain("The client is unauthorized due to authentication failure.");
+            .Code.Should()
+            .Be("Neo.ClientError.Security.Unauthorized");
     }
 
     [RequireServerFact]
+    [BoltSpecific]
     public async Task ShouldProvideRealmWithBasicAuthToken()
     {
         var oldAuthToken = AuthToken.AsDictionary();
@@ -57,6 +58,7 @@ public sealed class AuthenticationIT : DirectDriverTestBase
     }
 
     [RequireServerFact]
+    [BoltSpecific]
     public async Task ShouldCreateCustomAuthToken()
     {
         var oldAuthToken = AuthToken.AsDictionary();
@@ -70,6 +72,7 @@ public sealed class AuthenticationIT : DirectDriverTestBase
     }
 
     [RequireServerFact]
+    [BoltSpecific]
     public async Task ShouldCreateCustomAuthTokenWithAdditionalParameters()
     {
         var oldAuthToken = AuthToken.AsDictionary();
@@ -85,7 +88,7 @@ public sealed class AuthenticationIT : DirectDriverTestBase
 
     private static async Task VerifyConnectivity(Uri address, IAuthToken token)
     {
-        await using var driver = GraphDatabase.Driver(address, token);
+        await using var driver = DefaultInstallation.CreateDriver(address, token);
         await using var session = driver.AsyncSession();
 
         var cursor = await session.RunAsync("RETURN 2 as Number");

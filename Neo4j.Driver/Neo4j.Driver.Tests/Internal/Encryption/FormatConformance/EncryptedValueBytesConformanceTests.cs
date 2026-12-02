@@ -16,6 +16,7 @@
 #nullable enable
 
 using FluentAssertions;
+using Neo4j.Driver.Internal.Protocol;
 using Neo4j.Driver.Internal;
 using Neo4j.Driver.Internal.Encryption;
 using Neo4j.Driver.Internal.IO;

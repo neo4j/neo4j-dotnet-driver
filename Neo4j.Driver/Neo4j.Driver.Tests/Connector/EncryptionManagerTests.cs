@@ -69,6 +69,18 @@ public class EncryptionManagerTests
         }
     }
 
+    public class CreateForHttpMethod
+    {
+        [Fact]
+        public void ShouldCreateWithoutTlsOrTrustForHttp()
+        {
+            var encryption = EncryptionManager.CreateForHttp(new Uri("http://localhost:7474"), new Config());
+
+            encryption.UseTls.Should().BeFalse();
+            encryption.TrustManager.Should().BeNull();
+        }
+    }
+
     public class CreateMethod
     {
         [Theory]
