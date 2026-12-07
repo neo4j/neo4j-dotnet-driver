@@ -179,6 +179,14 @@ public interface IAsyncSession : IAsyncQueryRunner
     /// compiled into a query object that can be used to efficiently execute this query multiple times. This method
     /// optionally accepts a set of parameters which will be injected into the query object query by Neo4j.
     /// </summary>
+    /// <remarks>
+    /// The auto-commit transaction is guaranteed to be committed at some point between this call and the result being fully
+    /// consumed, either by reading every record or by calling <see cref="IResultCursor.ConsumeAsync"/>. Until then it may or
+    /// may not have been committed yet.<br/>
+    /// If the result is still unconsumed when the session runs another query or is closed or disposed, the driver consumes it
+    /// first. Any failure while doing so, including a failure to commit, is thrown from that later call rather than from the
+    /// call that ran the query. Always consume the result explicitly.
+    /// </remarks>
     /// <param name="query">A Cypher query.</param>
     /// <param name="action">
     /// Given a <see cref="TransactionConfigBuilder"/>, defines how to set the configurations for the new
@@ -193,6 +201,14 @@ public interface IAsyncSession : IAsyncQueryRunner
     /// compiled into a query object that can be used to efficiently execute this query multiple times. This method
     /// optionally accepts a set of parameters which will be injected into the query object by Neo4j.
     /// </summary>
+    /// <remarks>
+    /// The auto-commit transaction is guaranteed to be committed at some point between this call and the result being fully
+    /// consumed, either by reading every record or by calling <see cref="IResultCursor.ConsumeAsync"/>. Until then it may or
+    /// may not have been committed yet.<br/>
+    /// If the result is still unconsumed when the session runs another query or is closed or disposed, the driver consumes it
+    /// first. Any failure while doing so, including a failure to commit, is thrown from that later call rather than from the
+    /// call that ran the query. Always consume the result explicitly.
+    /// </remarks>
     /// <param name="query">A Cypher query.</param>
     /// <param name="parameters">
     /// The query parameters. See <see cref="Query(string, object)"/> for a full description of how
@@ -216,6 +232,14 @@ public interface IAsyncSession : IAsyncQueryRunner
     /// compiled into a query object that can be used to efficiently execute this query multiple times. This method
     /// optionally accepts a set of parameters which will be injected into the query object query by Neo4j.
     /// </summary>
+    /// <remarks>
+    /// The auto-commit transaction is guaranteed to be committed at some point between this call and the result being fully
+    /// consumed, either by reading every record or by calling <see cref="IResultCursor.ConsumeAsync"/>. Until then it may or
+    /// may not have been committed yet.<br/>
+    /// If the result is still unconsumed when the session runs another query or is closed or disposed, the driver consumes it
+    /// first. Any failure while doing so, including a failure to commit, is thrown from that later call rather than from the
+    /// call that ran the query. Always consume the result explicitly.
+    /// </remarks>
     /// <param name="query">A Cypher query.</param>
     /// <param name="parameters">Input parameters for the query.</param>
     /// <param name="action">
@@ -232,6 +256,14 @@ public interface IAsyncSession : IAsyncQueryRunner
     /// Asynchronously run a query within an AutoCommit transaction. Uses the specific <see cref="TransactionConfig"/>
     /// and return a task of result stream.
     /// </summary>
+    /// <remarks>
+    /// The auto-commit transaction is guaranteed to be committed at some point between this call and the result being fully
+    /// consumed, either by reading every record or by calling <see cref="IResultCursor.ConsumeAsync"/>. Until then it may or
+    /// may not have been committed yet.<br/>
+    /// If the result is still unconsumed when the session runs another query or is closed or disposed, the driver consumes it
+    /// first. Any failure while doing so, including a failure to commit, is thrown from that later call rather than from the
+    /// call that ran the query. Always consume the result explicitly.
+    /// </remarks>
     /// <param name="query">A Cypher query, <see cref="Query"/>.</param>
     /// <param name="action">
     /// Given a <see cref="TransactionConfigBuilder"/>, defines how to set the configurations for the new

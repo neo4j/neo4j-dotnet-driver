@@ -60,6 +60,14 @@ public interface IRxSession : IRxRunnable
     /// Create <see cref="IRxResult">a reactive result</see> that will execute the query with the provided
     /// <see cref="TransactionConfig"/> that applies to the underlying auto-commit transaction.
     /// </summary>
+    /// <remarks>
+    /// The auto-commit transaction is guaranteed to be committed at some point between the query being executed and the
+    /// result being fully consumed, either by reading every record or by subscribing to <see cref="IRxResult.Consume"/>.
+    /// Until then it may or may not have been committed yet.<br/>
+    /// If the result is still unconsumed when the session runs another query or is closed, the driver consumes it first.
+    /// Any failure while doing so, including a failure to commit, is thrown from that later call rather than from the
+    /// call that ran the query. Always consume the result explicitly.
+    /// </remarks>
     /// 
     /// <param name="query">Query to be executed</param>
     /// <param name="action">
@@ -75,6 +83,14 @@ public interface IRxSession : IRxRunnable
     /// Create <see cref="IRxResult">a reactive result</see> that will execute the query  with the specified
     /// parameters and the provided <see cref="TransactionConfig"/>  that applies to the  underlying auto-commit transaction.
     /// </summary>
+    /// <remarks>
+    /// The auto-commit transaction is guaranteed to be committed at some point between the query being executed and the
+    /// result being fully consumed, either by reading every record or by subscribing to <see cref="IRxResult.Consume"/>.
+    /// Until then it may or may not have been committed yet.<br/>
+    /// If the result is still unconsumed when the session runs another query or is closed, the driver consumes it first.
+    /// Any failure while doing so, including a failure to commit, is thrown from that later call rather than from the
+    /// call that ran the query. Always consume the result explicitly.
+    /// </remarks>
     /// 
     /// <param name="query">Query to be executed</param>
     /// <param name="parameters">
@@ -93,6 +109,14 @@ public interface IRxSession : IRxRunnable
     /// an <see cref="IObserver{T}"/> is subscribed to one of the reactive streams that can be accessed through the returned
     /// reactive result.
     /// </summary>
+    /// <remarks>
+    /// The auto-commit transaction is guaranteed to be committed at some point between the query being executed and the
+    /// result being fully consumed, either by reading every record or by subscribing to <see cref="IRxResult.Consume"/>.
+    /// Until then it may or may not have been committed yet.<br/>
+    /// If the result is still unconsumed when the session runs another query or is closed, the driver consumes it first.
+    /// Any failure while doing so, including a failure to commit, is thrown from that later call rather than from the
+    /// call that ran the query. Always consume the result explicitly.
+    /// </remarks>
     /// <param name="query">Query to be executed</param>
     /// <param name="action">
     /// Given a <see cref="TransactionConfigBuilder"/>, defines how to create the configuration for the
