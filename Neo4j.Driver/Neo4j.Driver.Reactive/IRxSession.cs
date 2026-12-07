@@ -67,6 +67,11 @@ public interface IRxSession : IRxRunnable
     /// If the result is still unconsumed when the session runs another query or is closed, the driver consumes it first.
     /// Any failure while doing so, including a failure to commit, is thrown from that later call rather than from the
     /// call that ran the query. Always consume the result explicitly.
+    /// <br/>
+    /// Unlike <see cref="ExecuteRead{T}(Func{IRxRunnable,IObservable{T}})"/> and
+    /// <see cref="ExecuteWrite{T}(Func{IRxRunnable,IObservable{T}})"/>, the query is not retried after a transient error. A
+    /// network issue or deadlock makes the result throw when it is consumed, nothing is committed, and the caller has to
+    /// retry manually. Prefer those retrying APIs unless there is a good reason to use an auto-commit transaction.
     /// </remarks>
     /// 
     /// <param name="query">Query to be executed</param>
@@ -90,6 +95,11 @@ public interface IRxSession : IRxRunnable
     /// If the result is still unconsumed when the session runs another query or is closed, the driver consumes it first.
     /// Any failure while doing so, including a failure to commit, is thrown from that later call rather than from the
     /// call that ran the query. Always consume the result explicitly.
+    /// <br/>
+    /// Unlike <see cref="ExecuteRead{T}(Func{IRxRunnable,IObservable{T}})"/> and
+    /// <see cref="ExecuteWrite{T}(Func{IRxRunnable,IObservable{T}})"/>, the query is not retried after a transient error. A
+    /// network issue or deadlock makes the result throw when it is consumed, nothing is committed, and the caller has to
+    /// retry manually. Prefer those retrying APIs unless there is a good reason to use an auto-commit transaction.
     /// </remarks>
     /// 
     /// <param name="query">Query to be executed</param>
@@ -116,6 +126,11 @@ public interface IRxSession : IRxRunnable
     /// If the result is still unconsumed when the session runs another query or is closed, the driver consumes it first.
     /// Any failure while doing so, including a failure to commit, is thrown from that later call rather than from the
     /// call that ran the query. Always consume the result explicitly.
+    /// <br/>
+    /// Unlike <see cref="ExecuteRead{T}(Func{IRxRunnable,IObservable{T}})"/> and
+    /// <see cref="ExecuteWrite{T}(Func{IRxRunnable,IObservable{T}})"/>, the query is not retried after a transient error. A
+    /// network issue or deadlock makes the result throw when it is consumed, nothing is committed, and the caller has to
+    /// retry manually. Prefer those retrying APIs unless there is a good reason to use an auto-commit transaction.
     /// </remarks>
     /// <param name="query">Query to be executed</param>
     /// <param name="action">

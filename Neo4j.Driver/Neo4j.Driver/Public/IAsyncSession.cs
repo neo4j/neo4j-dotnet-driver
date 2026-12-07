@@ -186,6 +186,12 @@ public interface IAsyncSession : IAsyncQueryRunner
     /// If the result is still unconsumed when the session runs another query or is closed or disposed, the driver consumes it
     /// first. Any failure while doing so, including a failure to commit, is thrown from that later call rather than from the
     /// call that ran the query. Always consume the result explicitly.
+    /// <br/>
+    /// Unlike <see cref="ExecuteReadAsync{TResult}(Func{IAsyncQueryRunner,Task{TResult}},Action{TransactionConfigBuilder})"/>,
+    /// <see cref="ExecuteWriteAsync{TResult}(Func{IAsyncQueryRunner,Task{TResult}},Action{TransactionConfigBuilder})"/> and
+    /// <see cref="IDriver.ExecutableQuery(string)"/>, the query is not retried after a transient error. A network issue or
+    /// deadlock makes the result throw when it is consumed, nothing is committed, and the caller has to retry manually.
+    /// Prefer those retrying APIs unless there is a good reason to use an auto-commit transaction.
     /// </remarks>
     /// <param name="query">A Cypher query.</param>
     /// <param name="action">
@@ -208,6 +214,12 @@ public interface IAsyncSession : IAsyncQueryRunner
     /// If the result is still unconsumed when the session runs another query or is closed or disposed, the driver consumes it
     /// first. Any failure while doing so, including a failure to commit, is thrown from that later call rather than from the
     /// call that ran the query. Always consume the result explicitly.
+    /// <br/>
+    /// Unlike <see cref="ExecuteReadAsync{TResult}(Func{IAsyncQueryRunner,Task{TResult}},Action{TransactionConfigBuilder})"/>,
+    /// <see cref="ExecuteWriteAsync{TResult}(Func{IAsyncQueryRunner,Task{TResult}},Action{TransactionConfigBuilder})"/> and
+    /// <see cref="IDriver.ExecutableQuery(string)"/>, the query is not retried after a transient error. A network issue or
+    /// deadlock makes the result throw when it is consumed, nothing is committed, and the caller has to retry manually.
+    /// Prefer those retrying APIs unless there is a good reason to use an auto-commit transaction.
     /// </remarks>
     /// <param name="query">A Cypher query.</param>
     /// <param name="parameters">
@@ -239,6 +251,12 @@ public interface IAsyncSession : IAsyncQueryRunner
     /// If the result is still unconsumed when the session runs another query or is closed or disposed, the driver consumes it
     /// first. Any failure while doing so, including a failure to commit, is thrown from that later call rather than from the
     /// call that ran the query. Always consume the result explicitly.
+    /// <br/>
+    /// Unlike <see cref="ExecuteReadAsync{TResult}(Func{IAsyncQueryRunner,Task{TResult}},Action{TransactionConfigBuilder})"/>,
+    /// <see cref="ExecuteWriteAsync{TResult}(Func{IAsyncQueryRunner,Task{TResult}},Action{TransactionConfigBuilder})"/> and
+    /// <see cref="IDriver.ExecutableQuery(string)"/>, the query is not retried after a transient error. A network issue or
+    /// deadlock makes the result throw when it is consumed, nothing is committed, and the caller has to retry manually.
+    /// Prefer those retrying APIs unless there is a good reason to use an auto-commit transaction.
     /// </remarks>
     /// <param name="query">A Cypher query.</param>
     /// <param name="parameters">Input parameters for the query.</param>
@@ -263,6 +281,12 @@ public interface IAsyncSession : IAsyncQueryRunner
     /// If the result is still unconsumed when the session runs another query or is closed or disposed, the driver consumes it
     /// first. Any failure while doing so, including a failure to commit, is thrown from that later call rather than from the
     /// call that ran the query. Always consume the result explicitly.
+    /// <br/>
+    /// Unlike <see cref="ExecuteReadAsync{TResult}(Func{IAsyncQueryRunner,Task{TResult}},Action{TransactionConfigBuilder})"/>,
+    /// <see cref="ExecuteWriteAsync{TResult}(Func{IAsyncQueryRunner,Task{TResult}},Action{TransactionConfigBuilder})"/> and
+    /// <see cref="IDriver.ExecutableQuery(string)"/>, the query is not retried after a transient error. A network issue or
+    /// deadlock makes the result throw when it is consumed, nothing is committed, and the caller has to retry manually.
+    /// Prefer those retrying APIs unless there is a good reason to use an auto-commit transaction.
     /// </remarks>
     /// <param name="query">A Cypher query, <see cref="Query"/>.</param>
     /// <param name="action">
