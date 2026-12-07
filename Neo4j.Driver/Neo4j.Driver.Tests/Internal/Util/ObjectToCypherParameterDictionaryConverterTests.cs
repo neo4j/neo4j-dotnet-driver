@@ -516,6 +516,42 @@ public class ObjectToCypherParameterDictionaryConverterTests : MappingTestWithGl
     }
 
     [Fact]
+    public void ShouldObserveCypherParameterMappingAttributeOnNestedObjectProperties()
+    {
+        var parameters = new ObjectToCypherParameterDictionaryConverter()
+            .Convert(new OuterParameters { Address = new AddressParameters { StreetName = "Main Street" } });
+
+        var address = (IDictionary<string, object>)parameters["Address"];
+        address.Should().BeEquivalentTo(new Dictionary<string, object> { ["street_name"] = "Main Street" });
+    }
+
+    [Fact]
+    public void ShouldObserveCypherParameterMappingAttributeOnObjectsNestedInLists()
+    {
+        var parameters = new ObjectToCypherParameterDictionaryConverter()
+            .Convert(new OuterParameters
+            {
+                Addresses = [new AddressParameters { StreetName = "Main Street" }]
+            });
+
+        var addresses = (IList<object>)parameters["Addresses"];
+        var address = (IDictionary<string, object>)addresses[0];
+        address.Should().BeEquivalentTo(new Dictionary<string, object> { ["street_name"] = "Main Street" });
+    }
+
+    private class AddressParameters
+    {
+        [CypherParameterMapping("street_name")]
+        public string StreetName { get; init; }
+    }
+
+    private class OuterParameters
+    {
+        public AddressParameters Address { get; init; }
+        public List<AddressParameters> Addresses { get; init; }
+    }
+
+    [Fact]
     public void LaterAttributesShouldOverrideEarlierAttributes()
     {
         SetupDefaultMocks();
