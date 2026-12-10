@@ -34,6 +34,7 @@ internal interface IProtocolAdapter : IAsyncDisposable
     Task<bool> SupportsMultiDbAsync();
     Task<bool> SupportsReAuthAsync();
     Task<IServerInfo> VerifyConnectivityAndGetInfoAsync();
+    Task<bool> VerifyAuthenticationAsync(IAuthToken authToken);
     IRoutingTable GetRoutingTable(string database);
     Task<IRoutingTable> ForceRoutingTableUpdateAsync(string database, Bookmarks bookmarks);
 }

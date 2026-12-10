@@ -20,7 +20,7 @@ using System.Collections.Generic;
 
 namespace Neo4j.Driver.Internal.Types;
 
-internal sealed class Relationship : IRelationship
+internal class Relationship : IRelationship
 {
     public Relationship(
         long id,
@@ -63,13 +63,13 @@ internal sealed class Relationship : IRelationship
     }
 
     [Obsolete("Replaced by ElementId")]
-    public long Id { get; set; }
+    public virtual long Id { get; set; }
 
     [Obsolete("Replaced by StartNodeElementId")]
-    public long StartNodeId { get; set; }
+    public virtual long StartNodeId { get; set; }
 
     [Obsolete("Replaced by EndNodeElementId")]
-    public long EndNodeId { get; set; }
+    public virtual long EndNodeId { get; set; }
 
     public string Type { get; }
 

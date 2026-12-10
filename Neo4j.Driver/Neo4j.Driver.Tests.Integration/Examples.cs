@@ -31,6 +31,7 @@ namespace Neo4j.Driver.IntegrationTests;
 public class Examples
 {
     [SuppressMessage("ReSharper", "xUnit1013")]
+    [QueryApiMinServerVersion("5.26.0")]
     public class AutocommitTransactionExample : BaseExample
     {
         public AutocommitTransactionExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -56,6 +57,7 @@ public class Examples
         }
     }
 
+    [BoltSpecific]
     public class BasicAuthExample : BaseExample
     {
         public BasicAuthExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -81,6 +83,7 @@ public class Examples
         }
     }
 
+    [BoltSpecific]
     public class ConfigConnectionPoolExample : BaseExample
     {
         public ConfigConnectionPoolExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -113,6 +116,7 @@ public class Examples
         }
     }
 
+    [BoltSpecific]
     public class ConfigConnectionTimeoutExample : BaseExample
     {
         public ConfigConnectionTimeoutExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -141,6 +145,7 @@ public class Examples
         }
     }
 
+    [BoltSpecific]
     public class ConfigMaxRetryTimeExample : BaseExample
     {
         public ConfigMaxRetryTimeExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -169,6 +174,7 @@ public class Examples
         }
     }
 
+    [BoltSpecific]
     public class ConfigTrustExample : BaseExample
     {
         public ConfigTrustExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -197,6 +203,7 @@ public class Examples
         }
     }
 
+    [BoltSpecific]
     public class ConfigUnencryptedExample : BaseExample
     {
         public ConfigUnencryptedExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -288,6 +295,7 @@ public class Examples
         }
     }
 
+    [BoltSpecific]
     public class CustomAuthExample : BaseExample
     {
         public CustomAuthExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -376,6 +384,7 @@ public class Examples
         }
     }
 
+    [QueryApiMinServerVersion("5.26.0")]
     public class CypherErrorExample : BaseExample
     {
         public CypherErrorExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -413,6 +422,7 @@ public class Examples
         }
     }
 
+    [BoltSpecific]
     public class DriverLifecycleExampleTest : BaseExample
     {
         public DriverLifecycleExampleTest(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -448,6 +458,7 @@ public class Examples
         }
     }
 
+    [BoltSpecific]
     public class HelloWorldExampleTest : BaseExample
     {
         public HelloWorldExampleTest(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -507,6 +518,7 @@ public class Examples
         // end::hello-world[]
     }
 
+    [QueryApiMinServerVersion("5.26.0")]
     public class ReadWriteTransactionExample : BaseExample
     {
         public ReadWriteTransactionExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -543,6 +555,7 @@ public class Examples
         // end::read-write-transaction[]
     }
 
+    [QueryApiMinServerVersion("5.26.0")]
     public class ResultConsumeExample : BaseExample
     {
         public ResultConsumeExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -574,6 +587,7 @@ public class Examples
         }
     }
 
+    [QueryApiMinServerVersion("5.26.0")]
     public class ResultRetainExample : BaseExample
     {
         public ResultRetainExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -671,6 +685,7 @@ public class Examples
     }
 
     [SuppressMessage("ReSharper", "xUnit1013")]
+    [QueryApiMinServerVersion("5.26.0")]
     public class SessionExample : BaseExample
     {
         public SessionExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -697,6 +712,7 @@ public class Examples
     }
 
     [SuppressMessage("ReSharper", "xUnit1013")]
+    [QueryApiMinServerVersion("5.26.0")]
     public class TransactionFunctionExample : BaseExample
     {
         public TransactionFunctionExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -723,6 +739,7 @@ public class Examples
     }
 
     [SuppressMessage("ReSharper", "xUnit1013")]
+    [QueryApiMinServerVersion("5.26.0")]
     public class TransactionTimeoutConfigExample : BaseExample
     {
         public TransactionTimeoutConfigExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -751,6 +768,7 @@ public class Examples
     }
 
     [SuppressMessage("ReSharper", "xUnit1013")]
+    [QueryApiMinServerVersion("2026.04")]
     public class TransactionMetadataConfigExample : BaseExample
     {
         public TransactionMetadataConfigExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -780,6 +798,7 @@ public class Examples
         }
     }
 
+    [BoltSpecific]
     public class DatabaseSelectionExampleTest : BaseExample
     {
         public DatabaseSelectionExampleTest(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)
@@ -904,6 +923,7 @@ public class Examples
     }
 
     [SuppressMessage("ReSharper", "xUnit1013")]
+    [QueryApiMinServerVersion("5.26.0")]
     public class PassBookmarksExample : BaseExample
     {
         public PassBookmarksExample(ITestOutputHelper output, StandAloneIntegrationTestFixture fixture)

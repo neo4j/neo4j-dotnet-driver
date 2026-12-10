@@ -70,12 +70,14 @@ public sealed class BoltV4IT : DirectDriverTestBase
         }
     }
 
+    [QueryApiMinServerVersion("5.26.0")]
     [RequireServerFact("4.0.0", GreaterThanOrEqualTo)]
     public async Task ShouldReturnDatabaseInfoForDefaultDatabaseInTx()
     {
         await VerifyDatabaseNameOnSummaryTx(null, "neo4j");
     }
 
+    [QueryApiMinServerVersion("5.26.0")]
     [RequireServerFact("4.0.0", GreaterThanOrEqualTo)]
     public async Task ShouldReturnDatabaseInfoForDefaultDatabaseWhenSpecifiedInTx()
     {
@@ -96,6 +98,7 @@ public sealed class BoltV4IT : DirectDriverTestBase
         }
     }
 
+    [QueryApiMinServerVersion("5.26.0")]
     [RequireEnterpriseEditionFact("5.0.0", GreaterThanOrEqualTo)]
     public async Task ShouldReturnDatabaseInfoForDatabaseInTxAsync()
     {
@@ -110,12 +113,14 @@ public sealed class BoltV4IT : DirectDriverTestBase
         }
     }
 
+    [QueryApiMinServerVersion("5.26.0")]
     [RequireServerFact("4.0.0", GreaterThanOrEqualTo)]
     public async Task ShouldReturnDatabaseInfoForDefaultDatabaseInTxFunc()
     {
         await VerifyDatabaseNameOnSummaryTxFunc(null, "neo4j");
     }
 
+    [QueryApiMinServerVersion("5.26.0")]
     [RequireServerFact("4.0.0", GreaterThanOrEqualTo)]
     public async Task ShouldReturnDatabaseInfoForDefaultDatabaseWhenSpecifiedInTxFunc()
     {
@@ -137,6 +142,7 @@ public sealed class BoltV4IT : DirectDriverTestBase
         }
     }
 
+    [QueryApiMinServerVersion("5.26.0")]
     [RequireEnterpriseEditionFact("5.0.0", GreaterThanOrEqualTo)]
     public async Task ShouldReturnDatabaseInfoForDatabaseInTxFuncAsync()
     {
@@ -160,6 +166,7 @@ public sealed class BoltV4IT : DirectDriverTestBase
             .WithMessage("*database does not exist.*");
     }
 
+    [QueryApiMinServerVersion("5.26.0")]
     [RequireEnterpriseEditionFact("4.0.0", GreaterThanOrEqualTo)]
     public void ShouldThrowForNonExistentDatabaseInTx()
     {
@@ -169,6 +176,7 @@ public sealed class BoltV4IT : DirectDriverTestBase
             .WithMessage("*database does not exist.*");
     }
 
+    [QueryApiMinServerVersion("5.26.0")]
     [RequireEnterpriseEditionFact("4.0.0", GreaterThanOrEqualTo)]
     public void ShouldThrowForNonExistentDatabaseInTxFunc()
     {

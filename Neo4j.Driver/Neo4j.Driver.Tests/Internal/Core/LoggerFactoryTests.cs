@@ -31,7 +31,7 @@ public class LoggerFactoryTests
     {
         _legacyLogger = new Mock<INeo4jLogger>();
         _legacyLogger.Setup(x => x.IsDebugEnabled()).Returns(true);
-        _subject = new LoggerFactory(_legacyLogger.Object);
+        _subject = new LoggerFactory(_legacyLogger.Object, new LogStateReader());
     }
 
     [Fact]

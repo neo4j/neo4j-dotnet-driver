@@ -29,6 +29,7 @@ public class LegacyLoggerAdapterTests
 {
     private const string TypeName = nameof(LegacyLoggerAdapterTests);
     private readonly Mock<INeo4jLogger> _mockLegacyLogger;
+    private readonly Mock<ILogStateReader> _logStateReader = new();
     private readonly LegacyLoggerAdapter _subject;
 
     public LegacyLoggerAdapterTests()
@@ -38,12 +39,33 @@ public class LegacyLoggerAdapterTests
             .Setup(x => x.IsDebugEnabled())
             .Returns(true);
 
-        _subject = new LegacyLoggerAdapter(_mockLegacyLogger.Object, typeof(LegacyLoggerAdapterTests));
+        _subject = new LegacyLoggerAdapter(
+            _mockLegacyLogger.Object,
+            _logStateReader.Object,
+            typeof(LegacyLoggerAdapterTests));
+    }
+
+    private void ReaderExtracts(string format, params object?[] args)
+    {
+        string? extractedFormat = format;
+        object?[]? extractedArgs = args;
+        _logStateReader
+            .Setup(x => x.ExtractFormatAndArguments(It.IsAny<object?>(), out extractedFormat, out extractedArgs))
+            .Returns(true);
+    }
+
+    private void ReaderBuildsScopePrefix(string prefix)
+    {
+        string? scopePrefix = prefix;
+        _logStateReader
+            .Setup(x => x.TryBuildScopePrefix(It.IsAny<object>(), out scopePrefix))
+            .Returns(true);
     }
 
     [Fact]
     public void Debug_TranslatesNamedPlaceholdersAndDelegates()
     {
+        ReaderExtracts("tx {txId} query {query}", "tx-1", "RETURN 1");
         _subject.LogDebug("tx {txId} query {query}", "tx-1", "RETURN 1");
 
         _mockLegacyLogger
@@ -55,6 +77,7 @@ public class LegacyLoggerAdapterTests
     [Fact]
     public void Info_TranslatesNamedPlaceholdersAndDelegates()
     {
+        ReaderExtracts("version {version}", "5.0");
         _subject.LogInformation("version {version}", "5.0");
 
         _mockLegacyLogger
@@ -66,6 +89,7 @@ public class LegacyLoggerAdapterTests
     [Fact]
     public void Warn_TranslatesNamedPlaceholdersAndDelegatesWithNullException()
     {
+        ReaderExtracts("status {code}", 404);
         _subject.LogWarning("status {code}", 404);
 
         _mockLegacyLogger
@@ -78,6 +102,7 @@ public class LegacyLoggerAdapterTests
     [Fact]
     public void Error_WithoutException_TranslatesAndDelegatesWithNullException()
     {
+        ReaderExtracts("failed {reason}", "timeout");
         _subject.LogError("failed {reason}", "timeout");
 
         _mockLegacyLogger
@@ -92,6 +117,7 @@ public class LegacyLoggerAdapterTests
     {
         var ex = new Exception("boom");
 
+        ReaderExtracts("failed {reason}", "timeout");
         _subject.LogError(ex, "failed {reason}", "timeout");
 
         _mockLegacyLogger
@@ -104,6 +130,7 @@ public class LegacyLoggerAdapterTests
     [Fact]
     public void Debug_TemplateWithNoPlaceholders_PassesThroughUnchanged()
     {
+        ReaderExtracts("no placeholders here");
         _subject.LogDebug("no placeholders here");
 
         _mockLegacyLogger
@@ -115,6 +142,7 @@ public class LegacyLoggerAdapterTests
     [Fact]
     public void Debug_PlaceholderWithFormatSpecifier_PairsArgAndPreservesSpecifier()
     {
+        ReaderExtracts("took {ms:D3}ms", 42);
         _subject.LogDebug("took {ms:D3}ms", 42);
 
         _mockLegacyLogger
@@ -126,6 +154,7 @@ public class LegacyLoggerAdapterTests
     [Fact]
     public void Debug_PlaceholderWithAlignment_PairsArgAndPreservesAlignment()
     {
+        ReaderExtracts("value {value,10}", "x");
         _subject.LogDebug("value {value,10}", "x");
 
         _mockLegacyLogger
@@ -137,6 +166,7 @@ public class LegacyLoggerAdapterTests
     [Fact]
     public void Debug_WithFewerArgsThanPlaceholders_EscapesUnmatchedPlaceholdersInsteadOfThrowing()
     {
+        ReaderExtracts("{a} then {b}", 1);
         _subject.LogDebug("{a} then {b}", 1);
 
         _mockLegacyLogger
@@ -203,6 +233,7 @@ public class LegacyLoggerAdapterTests
                 capturedArgs = a;
             });
 
+        ReaderExtracts(template, args);
         _subject.LogDebug(template, args);
 
         capturedTemplate.Should().NotBeNull();
@@ -223,9 +254,11 @@ public class LegacyLoggerAdapterTests
                 capturedArgs = a;
             });
         var scopeState = new[] { new KeyValuePair<string, object?>("db", "{graph}") };
+        ReaderBuildsScopePrefix("[db:{graph}] ");
 
         using (_subject.BeginScope(scopeState))
         {
+            ReaderExtracts("hello {name}", "x");
             _subject.LogDebug("hello {name}", "x");
         }
 
@@ -238,16 +271,46 @@ public class LegacyLoggerAdapterTests
     public async Task BeginScope_InOneAsyncFlow_DoesNotLeakIntoAnother()
     {
         var scopeState = new[] { new KeyValuePair<string, object?>("tx", "tx-1") };
+        ReaderBuildsScopePrefix("[tx:tx-1] ");
 
         await Task.Run(() =>
         {
             using var scope = _subject.BeginScope(scopeState);
+            ReaderExtracts("inside");
             _subject.LogDebug("inside");
         });
 
+        ReaderExtracts("outside");
         _subject.LogDebug("outside");
 
         _mockLegacyLogger.Verify(l => l.Debug($$"""[{{TypeName}}] [tx:tx-1] inside""", It.IsAny<object[]>()));
         _mockLegacyLogger.Verify(l => l.Debug($$"""[{{TypeName}}] outside""", It.IsAny<object[]>()));
+    }
+
+    [Fact]
+    public void Debug_UsesTheFormatAndArgumentsTheStateReaderExtracts()
+    {
+        ReaderExtracts("from reader {a}", 5);
+
+        _subject.LogDebug("ignored {z}", 99);
+
+        _mockLegacyLogger.Verify(
+            l => l.Debug(
+                $$"""[{{TypeName}}] from reader {0}""",
+                It.Is<object[]>(a => a.Length == 1 && a[0].Equals(5))));
+    }
+
+    [Fact]
+    public void Debug_UsesTheScopePrefixTheStateReaderBuilds()
+    {
+        ReaderBuildsScopePrefix("[from-reader] ");
+        ReaderExtracts("hello");
+
+        using (_subject.BeginScope(new[] { new KeyValuePair<string, object?>("ignored", "value") }))
+        {
+            _subject.LogDebug("hello");
+        }
+
+        _mockLegacyLogger.Verify(l => l.Debug($$"""[{{TypeName}}] [from-reader] hello""", It.IsAny<object[]>()));
     }
 }

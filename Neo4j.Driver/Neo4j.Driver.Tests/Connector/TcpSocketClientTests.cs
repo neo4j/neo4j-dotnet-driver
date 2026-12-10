@@ -282,10 +282,10 @@ public class TcpSocketClientTests
 
                 await client.WriterStream.WriteAsync(new byte[] { 1 });
                 await client.WriterStream.FlushAsync();
-                await server.ReadAsync(new byte[1]);
+                _ = await server.ReadAsync(new byte[1]);
                 await server.WriteAsync(new byte[] { 2 });
                 await server.FlushAsync();
-                await client.ReaderStream.ReadAsync(new byte[1]);
+                _ = await client.ReaderStream.ReadAsync(new byte[1]);
 
                 var reportedDead = client.SystemReportsDead();
 
@@ -364,11 +364,7 @@ public class TcpSocketClientTests
             using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
 
             var pfx = certificate.Export(X509ContentType.Pfx);
-#if NET9_0_OR_GREATER
-            return X509CertificateLoader.LoadPkcs12(pfx, null);
-#else
-            return new X509Certificate2(pfx);
-#endif
+            return new InternalX509CertificateLoader().LoadCertificate(pfx, null, X509KeyStorageFlags.DefaultKeySet);
         }
 
         private static bool WaitForReportedDead(TcpSocketClient client)

@@ -15,6 +15,7 @@
 
 using System;
 using Neo4j.Driver.Internal;
+using Neo4j.Driver.Internal.QueryApi;
 using Neo4j.Driver.Internal.Routing;
 using Neo4j.Driver.Internal.Util;
 
@@ -240,35 +241,46 @@ public static class GraphDatabase
         uri = uri ?? throw new ArgumentNullException(nameof(uri));
         authTokenManager = authTokenManager ?? throw new ArgumentNullException(nameof(authTokenManager));
 
-        Neo4jUri.EnsureNoRoutingContextOnBolt(uri);
-
         var builder = Config.Builder;
         action?.Invoke(builder);
         var config = builder.Build();
 
-        var context = new DriverContext(uri, authTokenManager, config);
-        var connectionFactory = new PooledConnectionFactory(context);
+        if (Neo4jUri.IsQueryApiUri(uri) && !config.QueryApiEnabled)
+        {
+            throw new NotSupportedException(
+                $"Unsupported URI scheme: {uri.Scheme}. The Query API is in preview: enable it with " +
+                "ConfigBuilder.EnableQueryApi() from the Neo4j.Driver.Preview.QueryApi namespace.");
+        }
 
-        return CreateDriver(connectionFactory, context);
+        var context = new DriverContext(uri, authTokenManager, config);
+        return CreateDriver(context);
     }
 
-    internal static IDriver CreateDriver(
-        IPooledConnectionFactory connectionFactory,
-        DriverContext context)
+    internal static IDriver CreateDriver(DriverContext context)
     {
-        var parsedUri = Neo4jUri.ParseBoltUri(context.InitialUri, Neo4jUri.DefaultBoltPort);
-        IConnectionProvider connectionProvider = Neo4jUri.IsRoutingUri(parsedUri)
-            ? new LoadBalancer(
-                parsedUri,
-                connectionFactory,
-                context)
-            : new ConnectionPool(
-                parsedUri,
-                connectionFactory,
-                context);
+        return Neo4jUri.IsQueryApiUri(context.InitialUri)
+            ? GetQueryApiDriver(context)
+            : GetBoltDriver(context);
+    }
 
-        var server = new BoltProtocolAdapter(connectionProvider, context);
-        var composition = new DriverComposition(context);
-        return new Internal.Driver(parsedUri, server, context, composition);
+    private static Internal.Driver GetQueryApiDriver(DriverContext driverContext)
+    {
+        var adapter = new QueryApiDriverComposition(driverContext);
+        var composition = new DriverComposition(driverContext);
+        return new Internal.Driver(driverContext.InitialUri, adapter, driverContext, composition);
+    }
+
+    private static Internal.Driver GetBoltDriver(DriverContext driverContext)
+    {
+        Neo4jUri.EnsureNoRoutingContextOnBolt(driverContext.InitialUri);
+        var parsedUri = Neo4jUri.ParseBoltUri(driverContext.InitialUri, Neo4jUri.DefaultBoltPort);
+        var connectionFactory = new PooledConnectionFactory(driverContext);
+        IConnectionProvider connectionProvider = Neo4jUri.IsRoutingUri(parsedUri)
+            ? new LoadBalancer(parsedUri, connectionFactory, driverContext)
+            : new ConnectionPool(parsedUri, connectionFactory, driverContext);
+
+        var adapter = new BoltProtocolAdapter(connectionProvider, driverContext);
+        var composition = new DriverComposition(driverContext);
+        return new Internal.Driver(parsedUri, adapter, driverContext, composition);
     }
 }

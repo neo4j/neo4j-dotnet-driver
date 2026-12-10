@@ -16,6 +16,7 @@
 using System;
 using System.Threading.Tasks;
 using Neo4j.Driver.Internal.Routing;
+using Neo4j.Driver.Internal.Util;
 
 namespace Neo4j.Driver.Internal;
 
@@ -24,7 +25,7 @@ namespace Neo4j.Driver.Internal;
 /// This is the strangler-fig seam: all driver traffic flows through here,
 /// and the entire internal stack beneath it is unchanged.
 /// </summary>
-internal sealed class BoltProtocolAdapter : IProtocolAdapter
+internal class BoltProtocolAdapter : IProtocolAdapter
 {
     private readonly IConnectionProvider _connectionProvider;
     private readonly DriverContext _context;
@@ -36,7 +37,7 @@ internal sealed class BoltProtocolAdapter : IProtocolAdapter
         _context = context ?? throw new ArgumentNullException(nameof(context));
         _retryLogic = new AsyncRetryLogic(
             context.Config.MaxTransactionRetryTime,
-            context.Config.Neo4JLogger);
+            new LegacyLoggerAdapter(context.Config.Neo4JLogger, new LogStateReader(), typeof(AsyncRetryLogic)));
     }
 
     public IInternalAsyncSession CreateSession(
@@ -67,6 +68,18 @@ internal sealed class BoltProtocolAdapter : IProtocolAdapter
     public Task<IServerInfo> VerifyConnectivityAndGetInfoAsync()
     {
         return _connectionProvider.VerifyConnectivityAndGetInfoAsync();
+    }
+
+    public async Task<bool> VerifyAuthenticationAsync(IAuthToken authToken)
+    {
+        var sessionConfig = ConfigBuilders.BuildSessionConfig(x => x.WithAuthToken(authToken).WithDatabase("system"));
+        sessionConfig.DriverContext = _context;
+
+        var session = CreateSession(sessionConfig, false, !_context.Config.TelemetryDisabled) as AsyncSession;
+        await using (session.ConfigureAwait(false))
+        {
+            return await session.VerifyConnectivityAsync().ConfigureAwait(false);
+        }
     }
 
     public IRoutingTable GetRoutingTable(string database)

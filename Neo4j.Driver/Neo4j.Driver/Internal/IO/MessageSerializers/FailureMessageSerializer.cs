@@ -14,7 +14,6 @@
 // limitations under the License.
 
 using System.Collections.Generic;
-using Neo4j.Driver.Internal.GqlCompliance;
 using Neo4j.Driver.Internal.Messaging;
 using Neo4j.Driver.Internal.Protocol;
 
@@ -24,7 +23,7 @@ internal sealed class FailureMessageSerializer : ReadOnlySerializer, IPackStream
 {
     internal static FailureMessageSerializer Instance = new();
 
-    private static readonly byte[] StructTags = { MessageFormat.MsgFailure };
+    private static readonly byte[] StructTags = [MessageFormat.MsgFailure];
     public override byte[] ReadableStructs => StructTags;
 
     public IResponseMessage DeserializeMessage(
@@ -85,7 +84,6 @@ internal sealed class FailureMessageSerializer : ReadOnlySerializer, IPackStream
             }
         }
 
-        GqlErrors.FillGqlDefaults(response);
         return response;
     }
 

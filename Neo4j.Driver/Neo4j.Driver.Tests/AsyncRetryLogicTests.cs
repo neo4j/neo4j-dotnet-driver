@@ -22,6 +22,7 @@ using FluentAssertions;
 using Moq;
 using Neo4j.Driver.Internal;
 using Neo4j.Driver.Internal.Logging;
+using Neo4j.Driver.Tests.Internal.Core;
 using Neo4j.Driver.Tests.TestUtil;
 using Xunit;
 
@@ -33,7 +34,7 @@ public class AsyncRetryLogicTests
     [MemberData(nameof(NonTransientErrors))]
     public async Task ShouldNotRetryOnNonTransientErrors(Exception error)
     {
-        var retryLogic = new AsyncRetryLogic(TimeSpan.FromSeconds(5), new TestNeo4JLogger(Console.WriteLine));
+        var retryLogic = new AsyncRetryLogic(TimeSpan.FromSeconds(5), new TestLogger(typeof(AsyncRetryLogic)));
         var work = CreateFailingWork(0, error);
 
         var exc = await Record.ExceptionAsync(() => retryLogic.RetryAsync(() => work.Work(null)));
@@ -46,7 +47,7 @@ public class AsyncRetryLogicTests
     [MemberData(nameof(TransientErrors))]
     public async Task ShouldRetryOnTransientErrors(Exception error)
     {
-        var retryLogic = new AsyncRetryLogic(TimeSpan.FromSeconds(5), NullNeo4JLogger.Instance);
+        var retryLogic = new AsyncRetryLogic(TimeSpan.FromSeconds(5), new TestLogger(typeof(AsyncRetryLogic)));
         var work = CreateFailingWork(5, error);
 
         var result = await retryLogic.RetryAsync(() => work.Work(null));
@@ -58,7 +59,7 @@ public class AsyncRetryLogicTests
     [Fact]
     public async Task ShouldNotRetryOnSuccess()
     {
-        var retryLogic = new AsyncRetryLogic(TimeSpan.FromSeconds(5), NullNeo4JLogger.Instance);
+        var retryLogic = new AsyncRetryLogic(TimeSpan.FromSeconds(5), new TestLogger(typeof(AsyncRetryLogic)));
         var work = CreateFailingWork(5);
 
         var result = await retryLogic.RetryAsync(() => work.Work(null));
@@ -74,7 +75,7 @@ public class AsyncRetryLogicTests
     public async Task ShouldLogRetries(int errorCount)
     {
         var error = new TransientException("code", "message");
-        var logger = new Mock<INeo4jLogger>();
+        var logger = CreateEnabledLogger();
         var retryLogic = new AsyncRetryLogic(TimeSpan.FromMinutes(1), logger.Object);
         var work = CreateFailingWork(
             1,
@@ -84,9 +85,12 @@ public class AsyncRetryLogicTests
 
         result.Should().Be(1);
         logger.Verify(
-            x => x.Warn(
+            x => x.Log(
+                LogLevel.Warning,
+                It.IsAny<EventId>(),
+                It.IsAny<LogParams>(),
                 error,
-                It.Is<string>(s => s.StartsWith("Transaction failed and will be retried in"))),
+                It.IsAny<Func<LogParams, Exception, string>>()),
             Times.Exactly(errorCount));
     }
 
@@ -94,7 +98,7 @@ public class AsyncRetryLogicTests
     public async Task ShouldRetryAtLeastTwice()
     {
         var error = new TransientException("code", "message");
-        var logger = new Mock<INeo4jLogger>();
+        var logger = CreateEnabledLogger();
         var retryLogic = new AsyncRetryLogic(TimeSpan.FromSeconds(1), logger.Object);
         var work = CreateFailingWork(TimeSpan.FromSeconds(2), 1, error);
 
@@ -102,9 +106,12 @@ public class AsyncRetryLogicTests
 
         result.Should().Be(1);
         logger.Verify(
-            x => x.Warn(
+            x => x.Log(
+                LogLevel.Warning,
+                It.IsAny<EventId>(),
+                It.IsAny<LogParams>(),
                 error,
-                It.Is<string>(s => s.StartsWith("Transaction failed and will be retried in"))),
+                It.IsAny<Func<LogParams, Exception, string>>()),
             Times.Once);
     }
 
@@ -117,7 +124,7 @@ public class AsyncRetryLogicTests
             .Cast<Exception>()
             .ToArray();
 
-        var logger = new Mock<INeo4jLogger>();
+        var logger = CreateEnabledLogger();
         var retryLogic = new AsyncRetryLogic(TimeSpan.FromSeconds(2), logger.Object);
         var work = CreateFailingWork(TimeSpan.FromSeconds(1), 1, exceptions);
 
@@ -129,6 +136,13 @@ public class AsyncRetryLogicTests
             .BeOfType<AggregateException>()
             .Which.InnerExceptions.Should()
             .BeSubsetOf(exceptions);
+    }
+
+    private static Mock<ILogger> CreateEnabledLogger()
+    {
+        var logger = new Mock<ILogger>();
+        logger.Setup(x => x.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+        return logger;
     }
 
     private static ConfigurableTransactionWork<T> CreateFailingWork<T>(T success, params Exception[] exceptions)

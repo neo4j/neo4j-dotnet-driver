@@ -29,6 +29,7 @@ public sealed class ErrorIT : DirectDriverTestBase
 
     private IDriver Driver => Server.Driver;
 
+    [QueryApiMinServerVersion("5.26.0")]
     [RequireServerFact]
     public async Task ErrorToRunSessionInTransaction()
     {
@@ -50,6 +51,7 @@ public sealed class ErrorIT : DirectDriverTestBase
         }
     }
 
+    [QueryApiMinServerVersion("5.26.0")]
     [RequireServerFact]
     public async Task ErrorToRunTransactionInTransaction()
     {
@@ -96,12 +98,12 @@ public sealed class ErrorIT : DirectDriverTestBase
     [RequireServerFact]
     public void ShouldReportWrongScheme()
     {
-        var ex = Record.Exception(() => GraphDatabase.Driver("http://localhost"));
+        var ex = Record.Exception(() => GraphDatabase.Driver("ftp://localhost"));
 
         ex.Should()
             .BeOfType<NotSupportedException>()
             .Which
             .Message.Should()
-            .Be("Unsupported URI scheme: http");
+            .Be("Unsupported URI scheme: ftp");
     }
 }

@@ -185,11 +185,12 @@ internal sealed class Driver : IInternalDriver
 
     public async Task<bool> VerifyAuthenticationAsync(IAuthToken authToken)
     {
-        var session = AsyncSession(x => x.WithAuthToken(authToken).WithDatabase("system")) as AsyncSession;
-        await using (session.ConfigureAwait(false))
+        if (IsClosed)
         {
-            return await session.VerifyConnectivityAsync().ConfigureAwait(false);
+            ThrowDriverClosedException();
         }
+
+        return await _server.VerifyAuthenticationAsync(authToken).ConfigureAwait(false);
     }
 
     //Non public facing api. Used for testing with testkit only
