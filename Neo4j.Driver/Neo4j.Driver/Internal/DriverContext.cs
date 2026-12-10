@@ -14,6 +14,7 @@
 // limitations under the License.
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Neo4j.Driver.Internal.Connector;
 using Neo4j.Driver.Internal.Connector.Resolvers;
@@ -69,4 +70,16 @@ internal sealed class DriverContext
     public IInternalMetrics Metrics { get; }
     public IDictionary<string, string> RoutingContext { get; }
     public IHomeDbCache HomeDbCache { get; } = new HomeDbCache();
+
+    private readonly ConcurrentDictionary<string, byte> _redirectedAddresses = new(StringComparer.OrdinalIgnoreCase);
+
+    internal void AddRedirectedAddress(Uri uri)
+    {
+        _redirectedAddresses.TryAdd(Neo4jUri.RoutingAddress(uri), 0);
+    }
+
+    internal bool IsRedirectedAddress(Uri uri)
+    {
+        return _redirectedAddresses.ContainsKey(Neo4jUri.RoutingAddress(uri));
+    }
 }

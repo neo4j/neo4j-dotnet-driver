@@ -27,11 +27,16 @@ internal sealed class InitialServerAddressProvider : IInitialServerAddressProvid
 {
     private readonly Uri _initAddress;
     private readonly IServerAddressResolver _resolver;
+    private readonly DriverContext _driverContext;
 
-    public InitialServerAddressProvider(Uri initialServerAddress, IServerAddressResolver resolver)
+    public InitialServerAddressProvider(
+        Uri initialServerAddress,
+        IServerAddressResolver resolver,
+        DriverContext driverContext)
     {
         _initAddress = initialServerAddress;
         _resolver = resolver;
+        _driverContext = driverContext;
     }
 
     public ISet<Uri> Get()
@@ -41,7 +46,13 @@ internal sealed class InitialServerAddressProvider : IInitialServerAddressProvid
         foreach (var address in addresses)
         {
             // for now we convert this ServerAddress back to Uri
-            set.Add(new UriBuilder("neo4j://", address.Host, address.Port).Uri);
+            var uri = new UriBuilder("neo4j://", address.Host, address.Port).Uri;
+            if (!uri.Host.Equals(_initAddress.Host, StringComparison.OrdinalIgnoreCase))
+            {
+                _driverContext.AddRedirectedAddress(uri);
+            }
+
+            set.Add(uri);
         }
 
         return set;
