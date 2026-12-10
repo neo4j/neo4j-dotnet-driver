@@ -102,7 +102,8 @@ public sealed class ZonedDateTime : TemporalValue,
             var utc = TemporalHelpers.EpochSecondsAndNanoToDateTime(utcSeconds, Nanosecond);
             try
             {
-                var offset = zone.OffsetSecondsAt(ClrFriendly(utc));
+                var utcInstant = DateTime.SpecifyKind(ClrFriendly(utc), DateTimeKind.Utc);
+                var offset = zone.OffsetSecondsAt(utcInstant);
                 _offsetSeconds = offset;
                 var local = TemporalHelpers.EpochSecondsAndNanoToDateTime(utcSeconds + offset, Nanosecond);
                 Year = local.Year;

@@ -89,6 +89,36 @@ public class ZonedDateTimeWithZoneIdTests
     }
 
     [Theory]
+    [InlineData("Europe/Paris", "2026-03-29T00:30:00Z", "2026-03-29T01:30:00", 3600)]
+    [InlineData("Europe/Paris", "2026-03-29T01:30:00Z", "2026-03-29T03:30:00", 7200)]
+    [InlineData("Europe/Paris", "2026-10-25T00:30:00Z", "2026-10-25T02:30:00", 7200)]
+    [InlineData("Europe/Paris", "2026-10-25T01:30:00Z", "2026-10-25T02:30:00", 3600)]
+    [InlineData("America/New_York", "2026-03-08T06:30:00Z", "2026-03-08T01:30:00", -18000)]
+    [InlineData("America/New_York", "2026-03-08T07:30:00Z", "2026-03-08T03:30:00", -14400)]
+    [InlineData("America/New_York", "2026-11-01T05:30:00Z", "2026-11-01T01:30:00", -14400)]
+    [InlineData("America/New_York", "2026-11-01T06:30:00Z", "2026-11-01T01:30:00", -18000)]
+    [InlineData("Australia/Sydney", "2026-04-04T15:30:00Z", "2026-04-05T02:30:00", 39600)]
+    [InlineData("Australia/Sydney", "2026-04-04T16:30:00Z", "2026-04-05T02:30:00", 36000)]
+    public void ShouldApplyTheOffsetInForceAtTheUtcInstant(
+        string zoneId,
+        string utcInstant,
+        string expectedLocal,
+        int expectedOffsetSeconds)
+    {
+        var utc = DateTimeOffset.Parse(utcInstant);
+        var local = DateTime.Parse(expectedLocal);
+
+        var dateTime = new ZonedDateTime(utc.ToUnixTimeSeconds(), 0, Zone.Of(zoneId));
+
+        dateTime.OffsetSeconds.Should().Be(expectedOffsetSeconds);
+        dateTime.Hour.Should().Be(local.Hour);
+        dateTime.Minute.Should().Be(local.Minute);
+        dateTime.Day.Should().Be(local.Day);
+        dateTime.Month.Should().Be(local.Month);
+        dateTime.Year.Should().Be(local.Year);
+    }
+
+    [Theory]
     [InlineData(-1000000000)]
     [InlineData(1000000000)]
     public void ShouldThrowOnInvalidYear(int year)
