@@ -53,11 +53,6 @@ internal abstract class AsyncQueryRunner : IAsyncQueryRunner
         GC.SuppressFinalize(this);
     }
 
-    ~AsyncQueryRunner()
-    {
-        Dispose(false);
-    }
-
     protected virtual void Dispose(bool disposing)
     {
         if (_disposed)

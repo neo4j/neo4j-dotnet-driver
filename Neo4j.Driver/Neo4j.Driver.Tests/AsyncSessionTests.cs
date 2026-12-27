@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -347,6 +348,38 @@ public class AsyncSessionTests
                         It.IsAny<IHomeDbCache>(),
                         It.IsAny<Driver.SessionConfig>()),
                 Times.Once);
+        }
+    }
+
+    public class ExecuteReadAsyncMethod
+    {
+        [Fact]
+        public void ShouldNotKeepFinishedTransactionAliveForFinalization()
+        {
+            var transaction = RunTransactionFunction();
+
+            GC.Collect();
+
+            transaction.IsAlive.Should().BeFalse();
+        }
+
+        // Not inlined, so that no local keeps the transaction alive in the test method.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static WeakReference RunTransactionFunction()
+        {
+            var session = new AsyncSession(
+                new TestConnectionProvider(NewMockedConnection().Object),
+                NullNeo4JLogger.Instance,
+                new AsyncRetryLogic(TimeSpan.Zero, null),
+                0,
+                new Driver.SessionConfig(),
+                false,
+                false);
+
+            // Tracking resurrection keeps the target visible while it waits for its finalizer.
+            return session.ExecuteReadAsync(tx => Task.FromResult(new WeakReference(tx, trackResurrection: true)))
+                .GetAwaiter()
+                .GetResult();
         }
     }
 
